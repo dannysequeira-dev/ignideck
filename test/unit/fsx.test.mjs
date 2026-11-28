@@ -70,3 +70,22 @@ test("secureDir makes a directory owner-only", () => {
     if (process.platform !== "win32") assert.equal(fs.statSync(d).mode & 0o777, 0o700);
   } finally { restore(); sb.cleanup(); }
 });
+
+test("[mocked] a transient error while discarding a losing lock candidate means 'still contended', not a crash", (t) => {
+  const sb = sandbox("lock-discard"); const restore = useSandbox(sb);
+  try {
+    const dir = path.join(sb.data, "l");
+    const release = acquireLock("x", { dir });
+    const real = fs.rmSync;
+    let injected = 0;
+    t.mock.method(fs, "rmSync", (p, o) => {
+      if (String(p).includes(".new-")) { injected++; throw Object.assign(new Error("EPERM, Permission denied"), { code: "EPERM" }); }
+      return real(p, o);
+    });
+    assert.throws(() => acquireLock("x", { dir, timeoutMs: 0 }), { code: "ELOCKED" });
+    t.mock.restoreAll();
+    assert.ok(injected > 0);
+    release();
+    acquireLock("x", { dir, timeoutMs: 0 })();
+  } finally { t.mock.restoreAll(); restore(); sb.cleanup(); }
+});

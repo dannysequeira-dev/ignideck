@@ -145,10 +145,17 @@ function tryCreate(lock, owner) {
     fs.renameSync(tmp, lock);
     return true;
   } catch (e) {
-    fs.rmSync(tmp, { recursive: true, force: true });
+    discard(tmp);
     if (!CONTENDED.has(e.code)) throw e;
     return false;
   }
+}
+
+// Removing a losing candidate can hit the same transient Windows errors. It is not the lock, so failing to delete it
+// leaves at most an unused directory and must never abort the wait for the lock.
+function discard(dir) {
+  try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 10 }); }
+  catch (e) { if (!CONTENDED.has(e.code)) throw e; }
 }
 
 function removeDir(p) {

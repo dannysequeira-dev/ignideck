@@ -26,9 +26,14 @@ const RULES = [
   ["DPAPI/clixml blob", /<Objs Version="1\.1\.0\.1"[\s\S]{0,400}SecureString/],
 ];
 const user = os.userInfo().username;
+// Generic service accounts that identify nobody. GitHub-hosted runners use "runner" (Linux, macOS) and "runneradmin"
+// (Windows). Whole-name match only: any other account name is treated as personal.
+const GENERIC_USERS = ["runner", "runneradmin", "root", "user", "admin", "vscode", "node"];
 const personal = [
-  user && user.length > 2 && !["runner", "root", "user", "admin", "vscode", "node"].includes(user.toLowerCase()) ? ["OS user name", new RegExp(`\\b${user.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i")] : null,
-  ["Windows user path", /[A-Za-z]:\\{1,2}Users\\{1,2}(?!Public\b|Default\b|runneradmin\b|<|%|\$|\{)[A-Za-z0-9._-]+/],
+  user && user.length > 2 && !GENERIC_USERS.includes(user.toLowerCase()) ? ["OS user name", new RegExp(`\\b${user.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i")] : null,
+  // An exempt profile name must be the whole path segment ("runneradmin.someone" is somebody's profile); a dot that
+  // only ends a sentence is still allowed.
+  ["Windows user path", /[A-Za-z]:\\{1,2}Users\\{1,2}(?!(?:Public|Default|runneradmin)(?![A-Za-z0-9_-]|\.[A-Za-z0-9_-])|<|%|\$|\{)[A-Za-z0-9._-]+/],
   ["Unix home path", /\/(home|Users)\/(?!runner\b|user\b|me\b|<|\$|\{|\*|Shared\b)[a-z][a-z0-9._-]{2,}\//],
 ];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
