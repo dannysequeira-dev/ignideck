@@ -70,6 +70,17 @@ States, the handoff order and the isolation flags are unchanged from the validat
 
 Steps 3 and 4 are new. They keep routed execution off wherever the isolation hasn't been probed for the current runtime.
 
+### Hook journal
+
+Each hook call writes one file, `runs/<id>/events/<name>.json`: it is flushed under a temporary name and then renamed into place. The name is the event's identity and is never reused. `state.sync` guarantees:
+
+- **Acknowledgement per file.** A file's name is added to `acked` in the same atomic checkpoint write as its effects. Only acknowledged files are deleted. Filename order decides nothing, so late and out-of-order events are processed.
+- **Crashes and concurrency.** One run lock covers reading, writing and cleanup. If the process dies before the write, every file is processed again. If it dies after the write, the acknowledged files are only deleted. A published record's effects are persisted once; this is not exactly-once delivery from Claude Code to the checkpoint.
+- **Compaction.** An acknowledgement is dropped once its file is gone, so `acked` holds at most the files of the last pass plus those that could not be deleted. The history of completed tool ids is limited to 200, with the time of the newest forgotten completion (`confirmedFloor`). A tool start that is not newer than that is never pending again: if it can modify something, it is reported as uncertain until its completion arrives.
+- **Event order.** Event times decide, so an older event does not replace a newer last confirmation, last failure or session state. A completion settles its tool call even when it is processed before the start, and an interrupted mutating call stays uncertain.
+- **Fail closed.** A malformed or unreadable record, an unpublished temporary file with no running writer, a `hook-errors.log` or a missing journal directory is listed in `journalFaults` (see `claude-auto-status` and the handoff document). While the list is not empty, there is no pre-authorized automatic handoff and no automatic patch application; explicit approval still works. The files are kept. The list is recomputed on every `sync`: a record that becomes readable is applied, and a fault clears when its cause is gone. After checking the workspace, you can remove the file concerned.
+- **Existing checkpoints** keep `schema: 1`; the new fields are added on the first `sync`. Journal files left at or below the old `lastEvent` mark are applied again, which does not repeat their effects, except that `toolCount` can count a call twice when more than 200 completions separate it from the end of the history.
+
 ## OmniRoute
 
 The compose file is generated from the manifest and the lock: digest-pinned image, `read_only`, `cap_drop: ALL`, `no-new-privileges`, an internal network, `dns: 127.0.0.1`, call logs in tmpfs, and the gate as the only container on the outer network, publishing `127.0.0.1:20128`.

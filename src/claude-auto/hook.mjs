@@ -1,9 +1,11 @@
 // claude-auto hook (registered only through --settings for a claude-auto run). Node, not a shell script: a shell
 // hook can be killed before it finishes when `claude -p` exits after an API error (verified on Windows).
-// Writes one minimal, redacted event file (atomic rename) into the run journal; state.mjs folds the journal into
-// checkpoint.json. Never blocks, never prints, always exits 0.
+// Writes one minimal, redacted event file (flushed, then renamed into place) into the run journal; state.mjs folds
+// the journal into checkpoint.json. Never blocks, never prints, always exits 0.
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
+import { writeFileAtomic } from "../core/fsx.mjs";
 import { redact } from "../core/redact.mjs";
 
 const dir = process.env.CLAUDE_AUTO_EVENTS;
@@ -31,10 +33,9 @@ try {
     error_details: ev === "StopFailure" ? redact(e.error_details, 200) : undefined,
     last_assistant_message: ev === "StopFailure" ? redact(e.last_assistant_message, 300) : undefined,
   };
-  const name = `${String(Date.now()).padStart(15, "0")}-${String(process.hrtime.bigint()).padStart(20, "0")}-${process.pid}`;
-  const tmp = path.join(dir, name + ".tmp");
-  fs.writeFileSync(tmp, JSON.stringify(rec));
-  fs.renameSync(tmp, path.join(dir, name + ".json"));
+  // The name is the event's identity: unique and never reused. The leading time only helps a person reading the directory.
+  const name = `${String(Date.now()).padStart(15, "0")}-${process.pid}-${crypto.randomBytes(8).toString("hex")}.json`;
+  writeFileAtomic(path.join(dir, name), JSON.stringify(rec));
 } catch (err) {
   try { fs.appendFileSync(path.join(dir, "..", "hook-errors.log"), `${new Date().toISOString()} ${redact(err?.message, 200)}\n`); } catch {}
 }

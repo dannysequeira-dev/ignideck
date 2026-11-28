@@ -71,6 +71,17 @@ Claude Code doesn't recognize routing profile names. With 2.1.332 it warned that
 - Free quotas are small (OpenRouter allows 50 requests a day). The model identifiers and free tiers were valid on 2026-11-27 and can change. `omni-admin profiles` refuses to apply combos with missing models rather than substitute others.
 - `local-private` is disabled: no local inference engine is configured.
 
+## Claude Auto journal
+
+The journal ([guarantees](architecture.md#hook-journal)) covers process crashes and concurrent processes. It does not cover these cases:
+
+- **Events that never reach disk.** If Claude Code does not run the hook, or the hook is killed before it creates its file, or it can write neither the record nor `hook-errors.log` (for example on a full disk), nothing shows that an event is missing. A tool call whose start was lost this way is not reported as uncertain.
+- **Power loss.** Files are flushed before they are renamed, but directories are not, so a sudden power loss or kernel crash can undo recent renames or deletions in an order that was not tested.
+- **Clocks.** Event order relies on the machine's clock, at millisecond resolution. A clock set backwards during a run can make a newer event count as older.
+- **Process ids.** A reused process id can make an abandoned temporary file look like a write in progress while a child of the run is active. It is reported once either process is gone.
+- **Persistent faults.** One torn record, or any line in `hook-errors.log`, disables automatic continuation for that run until you remove the file.
+- **Older versions.** Events that an earlier build skipped and deleted cannot be recovered.
+
 ## Ignideck limitations
 
 - Provider import uses OmniRoute's documented `POST /api/providers`. It was executed against a real, isolated gateway with synthetic keys only. A rejection falls back to the dashboard step.

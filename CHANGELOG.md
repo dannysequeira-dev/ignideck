@@ -23,5 +23,8 @@ validated.
 - GitHub Actions are pinned to commit SHAs. Upstream sources are pinned and recorded in the lock and [third-party notices](THIRD_PARTY_NOTICES.md).
 - The secret scan covers the tree, history, commit messages and identities, and PNG metadata.
 
+### Reliability
+- Claude Auto acknowledges hook journal events one by one: an event published late or out of order is no longer skipped and deleted. Damaged or unpublished records are kept and block automatic continuation ([journal](docs/architecture.md#hook-journal)).
+
 ### Compatibility
 - Installations made by pre-release builds named `claude-workstation` keep working ([migration](docs/migration.md#from-claude-workstation-to-ignideck)).

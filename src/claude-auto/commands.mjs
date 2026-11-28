@@ -57,7 +57,7 @@ export async function claudeAutoStatus(ctx, argv) {
   const rows = {
     Run: c.runId, Workspace: c.workspace, Policy: `${c.policy} (${c.policySource})`, Mode: c.mode, Status: c.status, Recovery: c.recovery.status,
     Simulated: c.simulated, Task: c.task, Milestones: c.milestones.length, ToolsConfirmed: c.toolCount, Pending: Object.keys(c.pending).length,
-    Uncertain: c.uncertain.length, ActiveChild: S.childAlive(c),
+    Uncertain: c.uncertain.length, JournalFaults: (c.journalFaults ?? []).map((f) => `${f.id} (${f.reason})`).join("; "), ActiveChild: S.childAlive(c),
     LastFailure: c.lastFailure ? `${c.lastFailure.class} [${c.lastFailure.mode}] ${c.lastFailure.at}` : "",
     Patch: c.recovery.patch ? `${c.recovery.patch.stat} applied=${!!c.recovery.patch.applied}` : "",
     Sessions: c.sessions.map((s) => `${s.mode}:${s.id}`).join(" "), Checkpoint: path.join(S.runDir(id), "checkpoint.json"),

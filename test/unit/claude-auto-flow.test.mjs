@@ -250,6 +250,21 @@ test("uncertain operation (killed mid-edit) blocks automatic continuation", asyn
   } finally { await m.close(); sb.cleanup(); }
 });
 
+test("a torn journal record blocks automatic continuation and is preserved", async () => {
+  const sb = sandbox("torn"); seedGatewaySecrets(sb);
+  const m = await startMockOmniroute();
+  try {
+    const r = syntheticRepo(sb);
+    ws(["run", "claude-auto-policy", "public-fallback", "--auto-continue"], sb, { cwd: r });
+    await wsAsync(["run", "claude-auto", "-p", "x"], sb, { cwd: r, env: { IGNIDECK_OMNIROUTE_URL: m.url, FAKE_CLAUDE_NATIVE: "subscription", FAKE_CLAUDE_TORN_EVENT: "1" } });
+    const c = lastRun(sb);
+    assert.equal(c.recovery.status, "awaiting-authorization");
+    assert.deepEqual(c.uncertain, []);
+    assert.deepEqual(c.journalFaults.map((f) => f.id), ["torn.json"]);
+    assert.ok(fs.existsSync(path.join(sb.data, "state", "claude-auto", "runs", c.runId, "events", "torn.json")));
+  } finally { await m.close(); sb.cleanup(); }
+});
+
 test("secret in a tracked file: routed session refused (fail closed)", async () => {
   const sb = sandbox("leak"); seedGatewaySecrets(sb);
   const m = await startMockOmniroute();

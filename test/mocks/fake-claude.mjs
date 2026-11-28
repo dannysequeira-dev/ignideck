@@ -46,6 +46,7 @@ const tool = (name, input, ok = true) => {
   return id;
 };
 
+if (process.env.FAKE_CLAUDE_TORN_EVENT) fs.writeFileSync(path.join(process.env.CLAUDE_AUTO_EVENTS, "torn.json"), "{");
 fire("SessionStart", { source: argv.includes("--resume") ? "resume" : "startup" });
 switch (scenario) {
   case "ok":
