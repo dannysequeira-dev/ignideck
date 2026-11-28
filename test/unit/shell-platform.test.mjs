@@ -8,6 +8,7 @@ import { renderPwsh, renderSh, upsertBlock, removeBlock, blockFor, COMMANDS, LEG
 import { loadConfig } from "../../src/core/config.mjs";
 import { detect, dataDir, tildify } from "../../src/core/platform.mjs";
 import { which, resolveExe } from "../../src/core/proc.mjs";
+import { checkShellSyntax, syntaxVerdict } from "../../src/core/shell-syntax.mjs";
 
 const cfg = loadConfig();
 const REQUIRED = ["claude-native", "claude-routed", "claude-auto", "claude-auto-status", "claude-auto-resume", "claude-auto-native", "claude-auto-policy",
@@ -38,17 +39,14 @@ test("legacy PowerShell profile line is recognised (not when commented)", () => 
   assert.ok(!LEGACY_LINE.test('# . "$HOME/.claude/scripts/claude-profiles.ps1"'));
 });
 
-test("generated POSIX functions are valid bash and zsh syntax", { skip: process.platform === "win32" && !which("bash") }, () => {
-  const sb = sandbox("shsyntax");
-  try {
-    const f = path.join(sb.root, "w.sh");
-    fs.writeFileSync(f, renderSh());
-    for (const sh of ["bash", "zsh"].filter((s) => which(s))) {
-      const r = spawnSync(sh, ["-n", f], { encoding: "utf8" });
-      assert.equal(r.status, 0, `${sh}: ${r.stderr}`);
-    }
-  } finally { sb.cleanup(); }
-});
+for (const shell of ["bash", "zsh"]) {
+  test(`generated POSIX functions are valid ${shell} syntax`, (t) => {
+    const r = checkShellSyntax(shell, renderSh());
+    const verdict = syntaxVerdict(r);
+    if (verdict === "unvalidated") return t.skip(`NOT VALIDATED: ${r.detail}`);
+    assert.equal(verdict, "pass", `${shell}: ${r.state}: ${r.detail}`);
+  });
+}
 
 test("generated PowerShell functions parse", { skip: !which("pwsh") }, () => {
   const sb = sandbox("pssyntax");
