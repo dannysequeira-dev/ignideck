@@ -192,6 +192,7 @@ export async function startRouted(ctx, id, combo, claudeArgs, apply) {
   if (f) say(`routed session ended with ${f.class} (${f.error}). No further provider switching. ${f.detail}`, YELLOW);
   if (!changed.length) { say("routed session made no file changes."); return; }
   say(`routed changes (${changed.length} file(s)): ${stat.at(-1)}`);
+  if (cp.journalFaults?.length) { say("journal integrity is not established; routed changes are not applied automatically.", YELLOW); apply = false; }
   if (cp.uncertain.some((u) => u.mode === "routed")) { say("routed session left uncertain operations; review before applying.", YELLOW); apply = false; }
   if (f || cp.status === "routed-interrupted") { say("routed session did not finish cleanly; partial changes are never applied automatically.", YELLOW); apply = false; }
   if (changed.some((p) => SECRET_PATH.test(p))) { say("patch touches secret-like paths; not applied automatically.", YELLOW); apply = false; }
@@ -249,6 +250,10 @@ export function handoffDoc(id, target) {
     L.push("", "## Uncertain operations: DO NOT repeat them blindly", "They may or may not have taken effect. Inspect the files/state first; redo only what is verifiably missing.");
     L.push(...c.uncertain.map(op));
   }
+  if (c.journalFaults?.length) {
+    L.push("", "## Journal integrity is not established", "Operations may be missing from this document. Inspect the files/state before redoing any work.");
+    L.push(...c.journalFaults.slice(0, 20).map((f) => `- ${f.id}: ${f.reason}`));
+  }
   L.push("", "## Instructions", "Continue the task from the current state. Do not redo completed milestones. Verify file contents before editing.", "When the task is complete, summarise what changed.");
   const f = path.join(S.runDir(id), `handoff-${target}.md`);
   fs.writeFileSync(f, L.join("\n"), "utf8");
@@ -274,7 +279,7 @@ export async function handoff(ctx, id, { userTriggered = false, yes = false, app
   const cap = await capacity(ctx, combo);
   if (!cap.ok) return block("blocked-capacity", `routed fallback unavailable: ${cap.reason}. Retry later: claude-auto-resume ${id}   or wait and: claude-auto-native ${id}`);
   const doc = handoffDoc(id, "routed");
-  const unc = c.uncertain.length;
+  const unc = S.unsettled(c);
   const auto = pol.policy === "public-fallback" && pol.autoContinue && unc === 0 && (c.recovery.autoHandoffs | 0) < cfg.claudeAuto.maxAutomaticHandoffsPerRun && !userTriggered;
   // confirm-fallback: explicit approval at handoff time (prompt, or claude-auto-resume --yes). public-fallback: also
   // a per-run pre-authorization (claude-auto --yes) or a user-triggered resume; never with uncertain operations.
