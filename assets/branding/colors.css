@@ -1,0 +1,19 @@
+/* Ignideck | Official brand palette v2.0.0 */
+:root {
+  --ignideck-midnight-navy: #0B1220;
+  --ignideck-deep-black: #08090D;
+  --ignideck-graphite: #181B23;
+  --ignideck-amber-gold: #FFC247;
+  --ignideck-burning-orange: #FF7900;
+  --ignideck-warm-white: #FFE5C2;
+
+  /* Recommended semantic aliases */
+  --ignideck-background: var(--ignideck-midnight-navy);
+  --ignideck-background-deep: var(--ignideck-deep-black);
+  --ignideck-surface: var(--ignideck-graphite);
+  --ignideck-accent-primary: var(--ignideck-amber-gold);
+  --ignideck-accent-secondary: var(--ignideck-burning-orange);
+  --ignideck-foreground: var(--ignideck-warm-white);
+  --ignideck-on-accent: var(--ignideck-deep-black);
+  --ignideck-gradient: linear-gradient(135deg, var(--ignideck-amber-gold), var(--ignideck-burning-orange));
+}

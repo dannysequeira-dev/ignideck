@@ -1,0 +1,47 @@
+name: integration (opt-in, real providers)
+# Manual only. Uses repository secrets for free-tier provider keys, starts an isolated OmniRoute, and sends at most
+# two tiny bounded requests (test/integration/providers.test.mjs). Never enables billing or paid routes.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type 'bounded' to confirm a small number of real free-tier requests"
+        required: true
+permissions:
+  contents: read
+
+jobs:
+  providers:
+    if: inputs.confirm == 'bounded'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IGNIDECK_HOME: ${{ runner.temp }}/ws-data
+      CLAUDE_CONFIG_DIR: ${{ runner.temp }}/ws-claude
+      IGNIDECK_SECRET_BACKEND: vault
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22, package-manager-cache: false }
+      - name: Secrets file outside the repository (masked)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          umask 077
+          printf 'GEMINI_API_KEY=%s\nOPENROUTER_API_KEY=%s\n' "$GEMINI_API_KEY" "$OPENROUTER_API_KEY" > "$RUNNER_TEMP/secrets.env"
+          echo "IGNIDECK_VAULT_PASSPHRASE=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+      - name: Install gateway only and initialise it
+        run: |
+          mkdir -p "$CLAUDE_CONFIG_DIR"
+          node bin/ignideck.mjs install --yes --components omniroute --secrets-file "$RUNNER_TEMP/secrets.env" --start-omniroute
+      - name: Bounded provider check
+        env: { IGNIDECK_IT_PROVIDERS: "1" }
+        run: node --test test/integration/providers.test.mjs
+      - name: Tear down
+        if: always()
+        run: |
+          node bin/ignideck.mjs omniroute stop || true
+          docker volume rm omniroute_data || true
+          rm -f "$RUNNER_TEMP/secrets.env"

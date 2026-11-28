@@ -1,0 +1,27 @@
+{
+  "enabledPlugins": {
+    "claude-code-setup@claude-plugins-official": true
+  },
+  "env": {
+    "TASK_OBSERVER_WORKSPACE": "{{TASK_OBSERVER_WORKSPACE}}"
+  },
+  "permissions": {
+    "deny": [
+      "WebFetch",
+      "WebSearch",
+      "Edit(~/.claude/settings*.json)",
+      "Edit(~/.claude/CLAUDE.md)",
+      "Edit(~/.claude/skills/**)",
+      "Edit(~/.claude/plugins/**)",
+      "Edit(~/.claude/profiles/**)",
+      "Edit(~/.claude/scripts/**)",
+      "Edit(~/.claude/tools/**)",
+      "Edit({{DATA_DIR}}/**)",
+      "Edit(**/.claude/**)",
+      "Edit(**/CLAUDE.md)",
+      "Edit(**/AGENTS.md)",
+      "Edit(**/CLAUDE.local.md)",
+      "Edit(**/.git/**)"
+    ]
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "lockVersion": 1,
+  "generated": "2026-11-27",
+  "source": "Audited from the validated Windows installation (sanitized). Change only through a reviewed commit; see docs/migration.md#updates.",
+  "runtime": {
+    "node": {
+      "min": "20.10.0",
+      "validated": "26.13.0"
+    },
+    "git": {
+      "min": "2.30.0",
+      "validated": "2.43.0"
+    },
+    "pwsh": {
+      "min": "7.2.0",
+      "validated": "7.7.0",
+      "requiredOn": [
+        "win32"
+      ]
+    },
+    "docker": {
+      "min": "24.0.0",
+      "validated": "29.9.2",
+      "optional": true
+    },
+    "dockerCompose": {
+      "min": "2.24.0",
+      "validated": "5.6.1",
+      "optional": true
+    },
+    "uv": {
+      "min": "0.4.0",
+      "validated": "0.13.7",
+      "optional": true
+    },
+    "python": {
+      "tools": "3.12",
+      "validated": "3.12.10",
+      "note": "Interpreter for uv tools (uv downloads it when absent). Newer Pythons lacked wheels for transitive native dependencies (tree-sitter) during the 2026-11-27 clean install."
+    }
+  },
+  "claudeCode": {
+    "version": "2.1.332",
+    "minimum": "2.1.330",
+    "officialInstall": {
+      "win32": [
+        "winget install --id Anthropic.ClaudeCode -e",
+        "irm https://claude.ai/install.ps1 | iex"
+      ],
+      "darwin": [
+        "curl -fsSL https://claude.ai/install.sh | bash",
+        "brew install --cask claude-code"
+      ],
+      "linux": [
+        "curl -fsSL https://claude.ai/install.sh | bash"
+      ],
+      "any": [
+        "npm install -g @anthropic-ai/claude-code@2.1.332"
+      ]
+    },
+    "automatedInstall": {
+      "method": "npm",
+      "package": "@anthropic-ai/claude-code",
+      "version": "2.1.332"
+    },
+    "license": "Proprietary (Anthropic commercial terms; npm: SEE LICENSE IN README.md). Never redistributed; installed only from official channels."
+  },
+  "plugins": {
+    "ponytail": {
+      "repo": "https://github.com/DietrichGebert/ponytail.git",
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "version": "5.3.3",
+      "license": "MIT"
+    },
+    "addy-agent-skills": {
+      "repo": "https://github.com/addyosmani/agent-skills.git",
+      "commit": "e997ac5b9a74eab332d5e9793bb38a38c8cfdd74",
+      "version": "0.6.18",
+      "license": "MIT"
+    },
+    "claude-plugins-official": {
+      "repo": "https://github.com/anthropics/claude-plugins-official.git",
+      "commit": "6985b2d88dc08b4a0d202f5f0301f02e360b9cb1",
+      "plugins": {
+        "claude-code-setup": "1.0.0"
+      },
+      "license": "Apache-2.0",
+      "registerFrom": "anthropics/claude-plugins-official",
+      "pinMode": "content",
+      "pinNote": "Claude Code reserves this marketplace name for its GitHub source and refuses commit refs. It is registered from GitHub; after install each plugin directory must be byte-identical (LF-normalized) to the audited commit, otherwise it is uninstalled (fail closed)."
+    }
+  },
+  "tools": {
+    "graphify": {
+      "installer": "uv",
+      "package": "graphifyy",
+      "version": "0.9.119",
+      "index": "https://pypi.org/simple",
+      "license": "Apache-2.0",
+      "repo": "https://github.com/Graphify-Labs/graphify",
+      "sha256": {
+        "graphifyy-0.9.119-py3-none-any.whl": "573a5892623bd8814508c169d21d01fbd158314736b23c59eb695c9cec91c946"
+      }
+    },
+    "spec-kit": {
+      "installer": "uv",
+      "package": "specify-cli",
+      "version": "1.2.6",
+      "index": "https://pypi.org/simple",
+      "license": "MIT",
+      "licenseNote": "License declared by the upstream repository (github/spec-kit); the PyPI metadata has no license field and no provenance attestation.",
+      "repo": "https://github.com/github/spec-kit",
+      "sha256": {
+        "specify_cli-1.2.6-py3-none-any.whl": "f79bc1511c0cc621b637a1cc218fd3b9f1cb4d0789993254d71764082ee0ce42"
+      }
+    },
+    "task-observer": {
+      "repo": "https://github.com/rebelytics/one-skill-to-rule-them-all.git",
+      "commit": "88c5f3e3e2d3ffb4ccffd949ad69186a5e948228",
+      "version": "3.12.0",
+      "license": "CC-BY-4.0",
+      "attribution": "Task Observer by Eoghan Henn (rebelytics), CC BY 4.0"
+    }
+  },
+  "images": {
+    "omniroute": {
+      "repository": "diegosouzapw/omniroute",
+      "version": "3.8.54",
+      "upstreamCommit": "1c880c5c",
+      "index": "sha256:2c4c755a54f8ce5341bc1856580b71f47a0f16a9afab4a55f84d540810631f68",
+      "platforms": {
+        "linux/amd64": "sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32",
+        "linux/arm64": "sha256:db0403b74bf39207e748c53c6e4e09831820ac503aac15d27fcabdfc982743d1"
+      },
+      "license": "MIT",
+      "auditedOn": "2026-11-25"
+    }
+  },
+  "audit": {
+    "date": "2026-11-27",
+    "scope": "Every pinned upstream re-verified: commit exists upstream, license file at the pinned commit, declared version at that commit, PyPI artifact digests, image index and per-platform digests. Versions unchanged.",
+    "notEnforced": "PyPI sha256 values are an audit record; uv tool install verifies PyPI-served hashes but transitive dependencies are resolved at install time (see docs/known-limitations.md)."
+  }
+}

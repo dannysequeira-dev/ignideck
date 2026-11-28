@@ -1,0 +1,10 @@
+{
+  "enabledPlugins": {
+    "ponytail@ponytail": true,
+    "agent-skills@addy-agent-skills": true
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "{{STATUSLINE_COMMAND}}"
+  }
+}

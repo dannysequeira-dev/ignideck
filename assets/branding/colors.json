@@ -1,0 +1,21 @@
+{
+  "brand": "Ignideck",
+  "version": "2.0.0",
+  "colors": {
+    "midnightNavy": "#0B1220",
+    "deepBlack": "#08090D",
+    "graphite": "#181B23",
+    "amberGold": "#FFC247",
+    "burningOrange": "#FF7900",
+    "warmWhite": "#FFE5C2"
+  },
+  "recommendedRoles": {
+    "background": "midnightNavy",
+    "backgroundDeep": "deepBlack",
+    "surface": "graphite",
+    "accentPrimary": "amberGold",
+    "accentSecondary": "burningOrange",
+    "foreground": "warmWhite",
+    "onAccent": "deepBlack"
+  }
+}

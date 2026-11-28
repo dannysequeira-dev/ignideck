@@ -1,0 +1,26 @@
+# Changelog
+
+## 0.1.0 (not yet released)
+
+First public version of Ignideck. See [known limitations](docs/known-limitations.md) for what has and hasn't been
+validated.
+
+### Features
+- **Installer:** shared Node installer with Windows and POSIX bootstrap scripts: dry runs, offline planning, non-interactive runs, selective components, journaled resume, backups, automatic rollback, idempotency and a sanitized report.
+- **CLI:** `ignideck`, with `workstation` as a backward-compatible alias.
+- **Developer commands:** Claude Auto, OmniRoute, the profile commands and graph refresh, as functions for pwsh, bash and zsh.
+- **Native model strategy** (optional): `opusplan` by default, managed `Explore`, `implementer` and `architect` agents and a short delegation block. On by default for fresh installations only; user settings, agents and instructions are never overwritten ([configuration](docs/configuration.md#native-model-strategy)).
+- **Secrets:** DPAPI, Keychain and Secret Service backends, plus an opt-in encrypted vault. Provider keys come from a file outside the repository.
+- **OmniRoute** (optional): hardened compose project (digest-pinned image, loopback only, internal network, allowlisted egress gate), runtime isolation checks and a model-availability check that never substitutes models.
+- **Claude Auto:** native-first runs with checkpoints and a policy-gated, isolated routed fallback.
+- **Graph refresh:** Graphify refresh in Node.
+
+### Security
+- Routed sessions map every native model alias to the routing profile, inherit no model, provider or custom-header variable, refuse `--model` and `--fallback-model`, deny the agent tools and disable deferred tool loading.
+- The isolation probe fails on any unlisted tool offered, forbidden call accepted, foreign model id or access outside the sanitized copy.
+- Protected-workspace names are machine-local and never shipped.
+- GitHub Actions are pinned to commit SHAs. Upstream sources are pinned and recorded in the lock and [third-party notices](THIRD_PARTY_NOTICES.md).
+- The secret scan covers the tree, history, commit messages and identities, and PNG metadata.
+
+### Compatibility
+- Installations made by pre-release builds named `claude-workstation` keep working ([migration](docs/migration.md#from-claude-workstation-to-ignideck)).

@@ -1,0 +1,23 @@
+{
+  "name": "ignideck",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ignideck: a reproducible, cross-platform Claude Code environment - installer, unified CLI, OmniRoute gateway and Claude Auto.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "bin": {
+    "ignideck": "bin/ignideck.mjs",
+    "workstation": "bin/workstation.mjs"
+  },
+  "engines": {
+    "node": ">=20.10"
+  },
+  "scripts": {
+    "setup": "node bin/ignideck.mjs install",
+    "test": "node scripts/run-tests.mjs test/unit",
+    "test:integration": "node scripts/run-tests.mjs test/integration",
+    "check": "node scripts/check-syntax.mjs",
+    "scan": "node scripts/secret-scan.mjs",
+    "scan:history": "node scripts/secret-scan.mjs --history"
+  }
+}

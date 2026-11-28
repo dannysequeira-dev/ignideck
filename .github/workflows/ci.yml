@@ -1,0 +1,125 @@
+name: ci
+# Evidence classes, kept apart in job and step names:
+#   [mocked]     unit and end-to-end tests: Claude Code test double, mock OmniRoute, guarded test secret store
+#   [container]  the same suite inside distro containers (no D-Bus, no keyring, no desktop shell)
+#   [real-os]    real OS facilities on the runner: native secret store, file permissions, shells, Docker
+# No credentials are available here. Actions are pinned to full commit SHAs (tag in the trailing comment).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: "${{ matrix.os }} (${{ matrix.arch }}, node ${{ matrix.node }})"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, arch: x64, node: 22 }
+          - { os: windows-11-arm, arch: arm64, node: 22 }
+          - { os: ubuntu-24.04, arch: x64, node: 22 }
+          - { os: ubuntu-24.04, arch: x64, node: 20 }   # engines minimum (20.10)
+          - { os: ubuntu-24.04, arch: x64, node: 24 }
+          - { os: ubuntu-24.04-arm, arch: arm64, node: 22 }
+          - { os: macos-15, arch: arm64, node: 22 }
+          - { os: macos-15-intel, arch: x64, node: 22 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: "${{ matrix.node }}", package-manager-cache: false }
+      - name: Install zsh (shell syntax tests)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+      - name: Platform
+        run: node -e "console.log(process.platform, process.arch, process.version)"
+      - name: "[static] syntax: JS, JSON, shell, PowerShell"
+        run: npm run check
+      - name: "[mocked] unit and end-to-end tests"
+        run: npm test
+      - name: "[static] secret scan (working tree)"
+        run: npm run scan
+      - name: "[real-os] fail-closed gates: native secret store, routed isolation"
+        run: node scripts/ci-platform-gates.mjs
+      - name: "[real-os] bootstrap dry run (sandboxed home; writes nothing)"
+        shell: bash
+        env:
+          IGNIDECK_HOME: ${{ runner.temp }}/ws-data
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/ws-claude
+          IGNIDECK_TEST_HOME: ${{ runner.temp }}/ws-home
+        run: |
+          mkdir -p "$CLAUDE_CONFIG_DIR" "$IGNIDECK_TEST_HOME"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            pwsh -NoProfile -File bootstrap/install.ps1 -DryRun -Offline -NonInteractive || test $? -eq 1
+          else
+            bash bootstrap/install.sh --dry-run --offline --yes || test $? -eq 1
+          fi
+          test ! -d "$IGNIDECK_HOME"
+
+  linux-distros:
+    name: "[container] ${{ matrix.image }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:bookworm", "archlinux:latest"]
+    container: ${{ matrix.image }}
+    steps:
+      - name: Prerequisites
+        run: |
+          if command -v pacman >/dev/null; then pacman -Syu --noconfirm --needed nodejs npm git zsh bash
+          else apt-get update -qq && apt-get install -y -qq ca-certificates curl git zsh && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y -qq nodejs; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: "[mocked] suite in container"
+        run: npm run check && npm test
+      - name: "[container] fail-closed gates (no keyring: secret storage must refuse)"
+        run: node scripts/ci-platform-gates.mjs
+
+  security:
+    name: "[static] security"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22, package-manager-cache: false }
+      - name: Secret scan (working tree, full history, commit identities)
+        run: npm run scan:history
+      - name: No secrets files tracked
+        run: |
+          ! git ls-files | grep -E '(^|/)(\.env$|\.env\.[^e]|secrets.*\.env$)|\.(clixml|pem|key|pfx|p12)$'
+      - name: Dependency policy (no npm dependencies; every upstream pinned; actions pinned to SHAs)
+        run: |
+          node -e "const p=require('./package.json'); if (p.dependencies||p.devDependencies) { console.error('unexpected npm dependencies'); process.exit(1) }"
+          node --input-type=module -e "import { loadLock } from './src/core/config.mjs'; loadLock(); console.log('lock pins verified')"
+          ! grep -nE '^[[:space:]-]*uses:' .github/workflows/*.yml | grep -vE '@[0-9a-f]{40}([[:space:]]|$)'
+
+  gateway-image:
+    name: "[real-os] OmniRoute image and isolation (Linux Docker, no credentials)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22, package-manager-cache: false }
+      - name: Pinned image is available for amd64 and arm64
+        run: |
+          idx=$(node -p "require('./ignideck.lock.json').images.omniroute.index")
+          repo=$(node -p "require('./ignideck.lock.json').images.omniroute.repository")
+          docker buildx imagetools inspect "$repo@$idx" | tee /tmp/manifest.txt
+          for p in amd64 arm64; do d=$(node -p "require('./ignideck.lock.json').images.omniroute.platforms['linux/$p']"); grep -q "$d" /tmp/manifest.txt; done
+      - name: Runtime isolation checks (isolated project, no provider keys)
+        env: { IGNIDECK_IT_DOCKER: "1" }
+        run: node --test test/integration/docker-gateway.test.mjs

@@ -1,0 +1,24 @@
+# Secrets: never commit. The secrets file belongs outside the repository.
+.env
+.env.*
+!.env.example
+*.env
+!.env.example
+secrets*.env
+*.clixml
+*.key
+*.pem
+*.p12
+*.pfx
+vault.json
+
+# Machine-generated
+node_modules/
+ignideck-export-*/
+workstation-export-*/
+graphify-out/
+coverage/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

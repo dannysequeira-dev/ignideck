@@ -1,0 +1,376 @@
+{
+  "$comment": "Declarative Ignideck manifest. Reference: docs/configuration.md. Security invariants are enforced by src/core/config.mjs#validateConfig.",
+  "schemaVersion": 2,
+  "name": "ignideck",
+  "platforms": {
+    "win32": {
+      "arch": [
+        "x64",
+        "arm64"
+      ],
+      "status": "validated-x64",
+      "shells": [
+        "pwsh"
+      ]
+    },
+    "linux": {
+      "arch": [
+        "x64",
+        "arm64"
+      ],
+      "status": "container-tested-x64",
+      "shells": [
+        "bash",
+        "zsh",
+        "pwsh"
+      ]
+    },
+    "darwin": {
+      "arch": [
+        "x64",
+        "arm64"
+      ],
+      "status": "untested",
+      "shells": [
+        "zsh",
+        "bash",
+        "pwsh"
+      ]
+    }
+  },
+  "components": {
+    "prerequisites": {
+      "enabled": true,
+      "required": true
+    },
+    "secrets": {
+      "enabled": true,
+      "required": true
+    },
+    "claude-code": {
+      "enabled": true,
+      "required": true
+    },
+    "plugins": {
+      "enabled": true
+    },
+    "graphify": {
+      "enabled": true
+    },
+    "spec-kit": {
+      "enabled": true
+    },
+    "task-observer": {
+      "enabled": true
+    },
+    "user-skills": {
+      "enabled": false,
+      "note": "Needs --skills-source <dir>; third-party skills are never vendored."
+    },
+    "omniroute": {
+      "enabled": true,
+      "optional": true
+    },
+    "claude-auto": {
+      "enabled": true
+    },
+    "shell": {
+      "enabled": true
+    }
+  },
+  "claude": {
+    "models": {
+      "enabled": true,
+      "default": "opusplan",
+      "exploration": "haiku",
+      "implementation": "sonnet",
+      "architecture": "opus"
+    },
+    "settings": {
+      "env": {
+        "GRAPHIFY_HOOK_NUDGE_CAP": "1",
+        "PONYTAIL_MAP": "0"
+      },
+      "enabledPlugins": {
+        "ponytail@ponytail": false,
+        "agent-skills@addy-agent-skills": false,
+        "claude-code-setup@claude-plugins-official": false
+      },
+      "pluginConfigs": {
+        "ponytail@ponytail": {
+          "options": {
+            "ledger": true,
+            "sendNames": true
+          }
+        }
+      },
+      "theme": "dark"
+    },
+    "globalInstructions": "assets/claude/CLAUDE.md",
+    "profiles": {
+      "fast": {
+        "command": "claude-fast",
+        "settings": null
+      },
+      "development": {
+        "command": "claude-dev",
+        "settings": "assets/claude/profiles/development.json",
+        "statusLine": "ponytail"
+      },
+      "architecture": {
+        "command": "claude-arch",
+        "settings": "assets/claude/profiles/architecture.json"
+      },
+      "debug": {
+        "command": "claude-qa",
+        "settings": "assets/claude/profiles/debug.json"
+      },
+      "improvement": {
+        "command": "claude-improve",
+        "settings": "assets/claude/profiles/improvement.json",
+        "appendSystemPromptFile": "assets/claude/profiles/improvement.md",
+        "pluginDir": "task-observer",
+        "permissionMode": "manual"
+      }
+    },
+    "authentication": "native-login-per-machine"
+  },
+  "plugins": {
+    "ponytail": {
+      "marketplace": "ponytail",
+      "plugin": "ponytail@ponytail",
+      "defaultEnabled": false
+    },
+    "agent-skills": {
+      "marketplace": "addy-agent-skills",
+      "plugin": "agent-skills@addy-agent-skills",
+      "defaultEnabled": false
+    },
+    "claude-code-setup": {
+      "marketplace": "claude-plugins-official",
+      "plugin": "claude-code-setup@claude-plugins-official",
+      "defaultEnabled": false
+    }
+  },
+  "providers": {
+    "gemini": {
+      "role": "primary",
+      "secret": "GEMINI_API_KEY",
+      "egressHost": "generativelanguage.googleapis.com",
+      "routed": true
+    },
+    "openrouter": {
+      "role": "fallback",
+      "secret": "OPENROUTER_API_KEY",
+      "egressHost": "openrouter.ai",
+      "routed": true,
+      "freeModelsOnly": true
+    },
+    "groq": {
+      "role": "connected-not-routed",
+      "secret": "GROQ_API_KEY",
+      "egressHost": "api.groq.com",
+      "routed": false,
+      "reason": "Free-plan TPM returns 413 for Claude Code-sized requests."
+    },
+    "mistral": {
+      "role": "excluded",
+      "routed": false,
+      "egressHost": null,
+      "reason": "Excluded by the owner."
+    }
+  },
+  "routing": {
+    "strategy": "priority",
+    "maxRetries": 0,
+    "retryDelayMs": 0,
+    "defaultProfile": "coding-balanced",
+    "models": {
+      "H": "gemini/gemini-4-hydrogen",
+      "F": "gemini/gemini-3.8-flash",
+      "L": "gemini/gemini-3.5-flash-lite",
+      "U": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "N": "openrouter/nvidia/nemotron-3.5-lightning:free",
+      "E": "openrouter/baidu/ernie-5.5-flash-preview:free"
+    },
+    "profiles": {
+      "coding-premium": [
+        "H",
+        "F",
+        "U"
+      ],
+      "coding-balanced": [
+        "F",
+        "H",
+        "U"
+      ],
+      "coding-fast": [
+        "L",
+        "N"
+      ],
+      "reasoning-deep": [
+        "H",
+        "U"
+      ],
+      "context-large": [
+        "H",
+        "F",
+        "U"
+      ],
+      "budget-conscious": [
+        "L",
+        "E"
+      ],
+      "high-availability": [
+        "F",
+        "U",
+        "E"
+      ]
+    },
+    "disabledProfiles": {
+      "local-private": "No local inference engine is configured."
+    },
+    "validatedOn": "2026-11-27"
+  },
+  "omniroute": {
+    "projectName": "omniroute",
+    "container": "omniroute",
+    "gateContainer": "omniroute-gate",
+    "bind": "127.0.0.1",
+    "port": 20128,
+    "autoStart": false,
+    "billing": "disabled",
+    "routedKey": {
+      "namePrefix": "claude-routed",
+      "noLog": true,
+      "requestsPerMinute": 30,
+      "maxSessions": 4,
+      "tokensPerDay": 3000000,
+      "dailyBudgetUsd": 1,
+      "monthlyBudgetUsd": 10,
+      "allowAutoCombos": false
+    },
+    "readToken": {
+      "name": "omni-read",
+      "scope": "read",
+      "expiresInDays": 365
+    },
+    "disabledFeatures": [
+      "ARENA_ELO_SYNC_ENABLED",
+      "OPENROUTER_PROVIDER_STATS_ENABLED",
+      "FREE_PROXY_AUTO_SYNC_ENABLED",
+      "MODELS_DEV_SYNC_ENABLED",
+      "PRICING_SYNC_ENABLED"
+    ],
+    "disabledFlags": [
+      "OMNIROUTE_EMERGENCY_FALLBACK",
+      "UNIVERSAL_CONTEXT_HANDOFF_ENABLED",
+      "OMNIROUTE_ENABLE_LIVE_WS",
+      "OMNIROUTE_CODEX_APP_SERVER_ENABLED",
+      "OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS"
+    ],
+    "providerImport": "api-with-dashboard-fallback",
+    "rotation": {
+      "minIntervalHours": 24
+    }
+  },
+  "claudeAuto": {
+    "defaultPolicy": "native-only",
+    "policies": [
+      "native-only",
+      "confirm-fallback",
+      "public-fallback"
+    ],
+    "protectedPatterns": [],
+    "maxAutomaticHandoffsPerRun": 1,
+    "routed": {
+      "validatedPlatforms": [
+        "win32"
+      ],
+      "tools": [
+        "Read",
+        "Edit",
+        "Write",
+        "Glob",
+        "Grep"
+      ],
+      "deny": [
+        "Bash",
+        "PowerShell",
+        "WebFetch",
+        "WebSearch",
+        "Agent",
+        "Task"
+      ],
+      "requiredClaudeFlags": [
+        "--restricted",
+        "--strict-mcp-config",
+        "--disable-slash-commands",
+        "--tools",
+        "--settings"
+      ]
+    }
+  },
+  "secrets": {
+    "references": {
+      "GEMINI_API_KEY": {
+        "kind": "provider",
+        "provider": "gemini"
+      },
+      "GROQ_API_KEY": {
+        "kind": "provider",
+        "provider": "groq"
+      },
+      "OPENROUTER_API_KEY": {
+        "kind": "provider",
+        "provider": "openrouter"
+      },
+      "omniroute.INITIAL_PASSWORD": {
+        "kind": "generated"
+      },
+      "omniroute.JWT_SECRET": {
+        "kind": "generated"
+      },
+      "omniroute.API_KEY_SECRET": {
+        "kind": "generated"
+      },
+      "omniroute.STORAGE_ENCRYPTION_KEY": {
+        "kind": "generated",
+        "critical": "Losing it makes stored provider credentials unreadable."
+      },
+      "omniroute.inference": {
+        "kind": "minted"
+      },
+      "omniroute.read": {
+        "kind": "minted"
+      }
+    },
+    "backends": {
+      "win32": "dpapi",
+      "darwin": "keychain",
+      "linux": "secret-service"
+    },
+    "fallbackBackend": "vault"
+  },
+  "shell": {
+    "integrations": {
+      "win32": [
+        "pwsh"
+      ],
+      "linux": [
+        "bash",
+        "zsh"
+      ],
+      "darwin": [
+        "zsh",
+        "bash"
+      ]
+    },
+    "markerBegin": "# >>> ignideck >>>",
+    "markerEnd": "# <<< ignideck <<<"
+  },
+  "features": {
+    "omnirouteAutoStart": false,
+    "routedOnUnvalidatedPlatforms": false
+  }
+}
