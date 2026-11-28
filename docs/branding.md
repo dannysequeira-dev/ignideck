@@ -97,7 +97,7 @@ In CLI output, honor terminal color support and `NO_COLOR` where implemented. Av
 
 ## 6. README integration
 
-The main README is intentionally not created or modified by this branding package. When it is ready, the following snippet can be used at the repository root:
+The main README uses the approved standalone logo. The following snippet is the canonical repository-relative integration:
 
 ```html
 <p align="center">
@@ -125,12 +125,12 @@ Add platform and maturity information separately, based on actual test evidence.
 
 ## 8. GitHub social preview
 
-Upload `assets/branding/social-preview.png` in repository Settings > Social preview > Edit > Upload an image. The image is 1280 × 640 pixels and is below 1,000,000 bytes. It retains the dark cinematic background, orange and gold highlights, the new lightning mark, and the existing feature and platform labels. It is a promotional graphic, not a platform certification: keep the current platform test matrix, privacy limitations, manual steps, and feature status explicit in the README. The image references integrated third-party products and platform identities descriptively; no affiliation is implied.
+Upload `assets/branding/social-preview.png` in repository Settings > Social preview > Edit > Upload an image. The image is 1280 × 640 pixels and is below 1,000,000 bytes. It retains the dark cinematic background, orange and gold highlights, the new lightning mark, and the existing feature and platform labels. It is a promotional graphic, not a platform certification: keep the current platform test matrix, privacy limitations, manual steps, and feature status explicit in the README. The image references integrated third-party products and platform identities descriptively; no affiliation is implied. The current social preview still includes platform marks and the wording "Secure · Cross-platform". Replace that claim with "Reproducible · Local-first · CLI-first" and use plain platform names with appropriate experimental-status context before the official release. Review third-party mark usage separately.
 
 ## 9. Brand identifiers and migration boundaries
 
-Use **Ignideck** in prose, **IGNIDECK** in display artwork, `ignideck` as the repository/package identifier, and `--ignideck-` as the CSS variable prefix. The primary command rename is a software migration, not performed by these assets. Keep established integration names and existing developer commands compatible. Do not overwrite machine-local secrets, active installations, or provider policies when renaming the project.
+Use **Ignideck** in prose, **IGNIDECK** in display artwork, `ignideck` as the repository/package identifier, and `--ignideck-` as the CSS variable prefix. The primary command is now `ignideck`; software migration and compatibility are maintained separately from brand assets. Keep established integration names and existing developer commands compatible. Do not overwrite machine-local secrets, active installations, or provider policies when renaming the project.
 
-This package replaces branding assets only. It does not modify the root README, license, source code, Git history, or repository settings. The software version is independent of this brand document version.
+The software version is independent of this brand document version. Review brand assets separately from functional changes.
 
 Future assets, not included: a true SVG master, a simplified favicon, and a dedicated README hero banner. Each should be reviewed independently before publication.

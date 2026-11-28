@@ -7,28 +7,41 @@ Evidence classes: **mocked** (test double for Claude Code, mock OmniRoute, guard
 
 | Area | Windows 11 x64 | Linux x64 | Windows arm64, Linux arm64, macOS x64/arm64 |
 |---|---|---|---|
-| Unit and end-to-end suite | **Mocked, executed**: 90/90 (2026-11-27) | **Container, executed** for an earlier pre-release build only: Debian bookworm (Node 22), Arch (Node 26). **Not run on the current code** | CI matrix defined, **not yet executed** (it runs after a push) |
+| Unit and end-to-end suite | **Mocked, executed** (2026-11-27, PowerShell with WSL Bash): 108 passed, 0 failed, 2 skipped (Zsh unavailable). A few shell tests run the real Bash ([details](#shell-syntax-validation)) | **Container, executed** for an earlier pre-release build only: Debian bookworm (Node 22), Arch (Node 26). Release-preparation snapshot, before the version-bound routed gate: **container, executed**, 87 passed and 3 Windows-specific skips (Linux x64, Node 22.16.0); no full desktop or real-provider validation | CI matrix defined, **not yet executed** (it runs after a push) |
 | Clean installation (`test/integration/fresh-install.test.mjs`) | **Real, executed** in an isolated process-level sandbox: bootstrap, simulated interruption + resume, idempotency, configuration preservation, real DPAPI import and redaction, plugin installs through the real Claude Code CLI, uv/PyPI tools, Task Observer, OmniRoute provisioning, update, repair + rollback, uninstall. **Not on a clean VM**: Windows Sandbox and Hyper-V are unavailable on the validation machine (Windows 11 Home) | not executed | not executed |
-| Fail-closed gates (`scripts/ci-platform-gates.mjs`) | **Real, executed**: DPAPI round trip; routed allowed only on the validated platform with the isolation flags present | CI defined (runner and containers: must refuse without a keyring) | CI defined, not yet executed |
+| Fail-closed gates (`scripts/ci-platform-gates.mjs`) | **Real, executed** (2026-11-27): DPAPI round trip; routed refused without a recorded probe; isolation flags present | CI defined (runner and containers: must refuse without a keyring) | CI defined, not yet executed |
 | Secret backend | **Real DPAPI** | Vault executed (container); Secret Service **not executed** | Keychain **not executed** |
 | OmniRoute runtime isolation (Docker) | **Real, executed**: loopback, internal network, egress blocked, gate refusal, anonymous 401 | CI job defined, not yet executed | not executed |
 | OmniRoute provider provisioning | **Real gateway, synthetic keys**: `POST /api/providers` created all three connections (201) and the connection test answered 200, so that test does **not** prove a key is valid. The model catalogue could not be read without real keys | not executed | not executed |
-| Routed isolation probe with real Claude Code | **Real, executed** (Claude Code 2.1.332, mock model, 2026-11-27): 0 leaks, only the allowed tools offered, forbidden calls refused, every native alias mapped to the profile; the control run fails | not executed | not executed |
+| Routed isolation probe with real Claude Code | **Real, executed** (Claude Code 2.1.332, mock model, 2026-11-27): 0 leaks, only the allowed tools offered, forbidden calls refused, every native alias mapped to the profile; the control run fails; rerun after the version-bound gate, and the recorded result passes that gate | not executed | not executed |
 | Real providers (inference) | **Not executed** with this codebase; the bounded opt-in workflow has not been run | — | — |
 | Legacy migration | **Mocked, executed** with synthetic fixtures; **not executed** against a real legacy installation | n/a | n/a |
 
-Linux, macOS and Windows on arm64 are therefore **not production-ready**. On those platforms, routed execution stays disabled by design until both of these hold:
+Linux, macOS and Windows on ARM64 are **not production-ready**. Native tools may be evaluated with synthetic data, but do not assume that the installer or secret backend works on a real machine just because the corresponding tests or CI jobs exist.
 
-1. `ignideck doctor --isolation-probe` passes on the machine (it is recorded in the local config with the Claude Code version).
-2. The owner sets `"allowUnvalidatedRoutedPlatform": true` in `<data>/config/local.json`.
+Every routed execution (`claude-routed` and the Claude Auto handoff) requires a passed probe in `<data>/config/local.json` whose OS, CPU architecture and Claude Code version equal the current ones. A missing, failed or mismatched record, or an unreadable Claude Code version, refuses routing. Only `win32-x64` is a validated platform (`claudeAuto.routed.validatedPlatforms`). Every other one, including Windows ARM64, also requires the owner's `"allowUnvalidatedRoutedPlatform": true` in the same file; the opt-in never replaces the probe. A customised manifest that lists an OS without an architecture (`win32`) validates nothing. Native execution is not gated.
 
-Native Claude Code, the profiles, the shell integration, OmniRoute (with its runtime isolation checks) and Claude Auto's native checkpoints all work without that opt-in.
+## Shell syntax validation
+
+`npm run check` and the tests send POSIX scripts to the interpreter through stdin, so no Windows path reaches Bash. Native Windows installation and operation need neither WSL nor Git Bash. Evidence from Windows 11 x64 (2026-11-27):
+
+- **WSL Bash** (GNU bash 5.1.16), **real**: it is the `bash` that PowerShell resolves on the validation machine. `npm run check` and the full test suite ran with it.
+- **WSL and Git Bash, direct validator calls, real**: both WSL launchers (`System32` and `WindowsApps`) and both Git for Windows executables (`bin` and `usr\bin`, GNU bash 5.2.21) accepted `bootstrap/install.sh` and the generated shell functions and rejected broken syntax. CRLF input was rejected by the validator before any interpreter ran.
+- **Git Bash first on `PATH`, real**: `npm run check` passed, and the two shell test files had 16 passes and 2 Zsh skips. This preceded a change to one test fixture path. The full suite was not run in this configuration with the portability fix.
+- **No POSIX interpreter** (restricted `PATH`): without `CI`, `check` passed and reported the shell script as `NOT VALIDATED`; with `CI=true`, `check` and the Bash tests failed. Broken interpreters, such as WSL without a distribution, are **mocked** only.
+- **Zsh: not validated.** It is on neither the Windows `PATH` nor the installed WSL distribution. Only its invocation is tested, with a mock. The 2 skipped tests are the real Zsh checks. CI requires Zsh on Linux and macOS, and has not yet run.
+
+An unavailable interpreter is never counted as a pass. CI (the `CI` variable) requires Bash on every platform and Zsh on Linux and macOS.
+
+**Remaining PowerShell limitation:** these rules cover POSIX shells only. If `pwsh` is unavailable, `npm run check` skips `.ps1` files without saying so and still counts them as ok, and the generated-PowerShell test is skipped, in CI too. `pwsh` was available in the run above. Confirm it is present before relying on a PowerShell syntax result.
 
 ## Claude Code upgrades
 
 Routed isolation depends on Claude Code's own enforcement and on behaviour it doesn't document (`DeferredToolPlaceholder`, deferred tool loading, the variables that select a model). It was checked with **Claude Code 2.1.332** only.
 
-**Rerun `ignideck doctor --isolation-probe` after every Claude Code upgrade**, and don't use routed execution if it fails. **Nothing enforces this.** On a platform the manifest marks as validated, no probe is required. On other platforms, the opt-in checks that a probe passed on that platform, but not which Claude Code version it ran against. Before each routed run, only the presence of the required command-line flags is checked.
+**Rerun `ignideck doctor --isolation-probe` after every Claude Code upgrade.** Routing stays refused until it passes for the new version. Starting a recorded probe discards the previous result, so a failed or interrupted probe leaves routing disabled.
+
+What the record does not cover: it is a local, unsigned file; it compares the `x.y.z` version number, not the executable's contents; and it is not invalidated by a change to Ignideck, its routed tool and deny lists, or organisation-managed Claude Code settings. Rerun the probe after any of those. The version is checked when the routed session starts, so an upgrade that lands during a running session is only caught at the next start. Do not rely on the gate as a production security boundary.
 
 ## Restricted routed execution, quotas and privacy
 

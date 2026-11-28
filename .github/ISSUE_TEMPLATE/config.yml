@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and community discussions
+    url: https://github.com/dannysequeira-dev/ignideck/discussions
+    about: Ask usage questions or discuss broad proposals.
+  - name: Private security vulnerability report
+    url: https://github.com/dannysequeira-dev/ignideck/security/advisories/new
+    about: Report security problems privately; never include them in a public issue.

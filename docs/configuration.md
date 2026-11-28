@@ -13,7 +13,7 @@ Three files, each with a different owner:
 | Key | Notes |
 |---|---|
 | `schemaVersion` | Upgraded by `configMigrations`. A manifest newer than the code is refused |
-| `platforms` | Supported OS and architecture, plus an informational evidence label (`validated-x64`, `container-tested-x64`, `untested`). Routed execution is gated by `claudeAuto.routed.validatedPlatforms`, not by this label |
+| `platforms` | Supported OS and architecture, plus an informational evidence label (`validated-x64`, `container-tested-x64`, `untested`). Routed execution is gated by `claudeAuto.routed.validatedPlatforms` (`<os>-<arch>` entries; only `win32-x64` ships) and a matching isolation probe, not by this label |
 | `components.<name>.enabled` | Default component set. `required` components are always installed |
 | `claude.models` | Native model strategy (below) |
 | `claude.settings` | Leaf-merged into `~/.claude/settings.json` (user values win) |
@@ -22,7 +22,7 @@ Three files, each with a different owner:
 | `providers` | `role`, `secret` (env name), `egressHost` (the gate allowlist), `routed`, `freeModelsOnly` |
 | `routing.models`, `routing.profiles` | Short keys mapped to model ids; exactly seven priority profiles |
 | `omniroute` | Project and container names, `bind` (must be `127.0.0.1`), `port`, the routed key limits, the read token, disabled features and flags, the provider import mode, the rotation interval |
-| `claudeAuto` | Default policy (must be `native-only`), policies, `protectedPatterns` (case-insensitive name fragments, at least 3 characters; empty in the shipped manifest), the maximum number of automatic handoffs, and routed tools, deny list, required Claude flags and validated platforms |
+| `claudeAuto` | Default policy (must be `native-only`), policies, `protectedPatterns` (case-insensitive name fragments, at least 3 characters; empty in the shipped manifest), the maximum number of automatic handoffs, and routed tools, deny list, required Claude flags and validated platforms (`<os>-<arch>`; a validated platform still needs a matching probe) |
 | `secrets.references` | Every secret Ignideck knows (provider, generated or minted), plus the backend per platform and the fallback |
 | `shell` | Integrations per platform and the rc block markers |
 | `features` | Optional behaviour switches (all off by default) |

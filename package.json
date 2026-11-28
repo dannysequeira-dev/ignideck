@@ -1,10 +1,10 @@
 {
   "name": "ignideck",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.1",
   "private": true,
-  "description": "Ignideck: a reproducible, cross-platform Claude Code environment - installer, unified CLI, OmniRoute gateway and Claude Auto.",
+  "description": "A reproducible, local-first AI development environment: unified CLI, Claude Code integration, optional model routing and task recovery.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "bin": {
     "ignideck": "bin/ignideck.mjs",
     "workstation": "bin/workstation.mjs"
@@ -19,5 +19,25 @@
     "check": "node scripts/check-syntax.mjs",
     "scan": "node scripts/secret-scan.mjs",
     "scan:history": "node scripts/secret-scan.mjs --history"
-  }
+  },
+  "author": "Danny Sequeira",
+  "homepage": "https://github.com/dannysequeira-dev/ignideck#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dannysequeira-dev/ignideck.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dannysequeira-dev/ignideck/issues"
+  },
+  "keywords": [
+    "ignideck",
+    "claude-code",
+    "developer-tools",
+    "ai-agents",
+    "model-routing",
+    "omniroute",
+    "cli",
+    "automation",
+    "workstation"
+  ]
 }

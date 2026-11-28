@@ -59,7 +59,7 @@ States, the handoff order and the isolation flags are unchanged from the validat
 3. The handoff runs these steps in order:
    1. persist the checkpoint
    2. live workspace policy
-   3. **platform gate**: validated platform, or owner opt-in after an isolation probe
+   3. **platform gate**: a passed isolation probe for this OS, CPU architecture and installed Claude Code version; a platform outside `validatedPlatforms` also needs owner opt-in. `claude-routed` uses the same gate, and it is checked again immediately before the routed session starts
    4. **Claude Code isolation flags present**
    5. OmniRoute capacity, checked without spending inference
    6. authorization
@@ -68,7 +68,7 @@ States, the handoff order and the isolation flags are unchanged from the validat
 4. The patch is applied once, with `git apply --check` first, and can be reverted. It is never applied automatically after a failed or interrupted routed session, when uncertain operations remain, or when it touches secret-like paths.
 5. The return to native is triggered by the user. It is refused while a child is alive or routed changes are unapplied, and it resumes the last native session with a sanitized handoff document.
 
-Steps 3 and 4 are new. They keep routed execution off on any platform where the isolation hasn't been proven.
+Steps 3 and 4 are new. They keep routed execution off wherever the isolation hasn't been probed for the current runtime.
 
 ## OmniRoute
 

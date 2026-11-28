@@ -21,8 +21,7 @@ only once the native process has exited. It never kills a session that is still 
    (`claude-auto-status <run>`).
 2. **Policy, read live.** `native-only` (the default for every unclassified workspace and every protected name) stops
    here with `blocked-policy`.
-3. **Platform and isolation.** Routed execution must be allowed on this OS (validated platform, or a passed isolation
-   probe plus an owner opt-in). The installed Claude Code must also expose the isolation flags. Otherwise: `blocked-platform`.
+3. **Platform and isolation.** A passed isolation probe must be recorded for the current OS, CPU architecture and installed Claude Code version. A platform other than the manifest's validated ones (Windows x64) also needs the owner opt-in. The installed Claude Code must also expose the isolation flags. Otherwise: `blocked-platform`. The probe gate is checked again just before the routed session starts. Run `ignideck doctor --isolation-probe`, then `claude-auto-resume <run>`. See [known limitations](known-limitations.md).
 4. **Capacity.** The gateway must be running and the profile's providers connected. Otherwise: `blocked-capacity`
    (`claude-auto-resume <run>` retries later).
 5. **Sanitized handoff document.** It contains the task, milestones, repository state and uncertain operations. It

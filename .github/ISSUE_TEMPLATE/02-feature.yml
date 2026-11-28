@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest a scoped improvement to Ignideck.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For broad ideas or architecture proposals, start a Discussion. The initial alpha prioritizes correctness, installation and platform validation. Please avoid confidential examples.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What is difficult today, and who would benefit from changing it?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed improvement
+      description: Describe the desired behavior, not just an implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: textarea
+    id: impact
+    attributes:
+      label: Compatibility, security and operational impact
+      description: Consider privacy, platform support, provider cost, permissions, dependencies and rollback.
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and discussions.
+          required: true
+        - label: This proposal contains no private data or credentials.
+          required: true

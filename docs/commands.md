@@ -9,7 +9,7 @@ The commands behave the same on every platform. They are shell functions for pws
 | Command | Description |
 |---|---|
 | `install [options]` | Plan, then converge (idempotent). See `ignideck --help` for options |
-| `doctor [--json] [--isolation-probe]` | Validates prerequisites, settings, profiles, shell, secret store, OmniRoute files and Claude Auto state. `--isolation-probe` runs the routed isolation probe against the real Claude Code |
+| `doctor [--json] [--isolation-probe]` | Validates prerequisites, settings, profiles, shell, secret store, OmniRoute files and Claude Auto state. `--isolation-probe` runs the routed isolation probe against the real Claude Code and records the result that routed execution requires |
 | `status [--json]` | Installation summary, last run, gateway state, Claude Auto runs |
 | `update [--apply]` | Drift between `ignideck.lock.json` and this machine; `--apply` re-pins (backed up) |
 | `repair` | Re-runs the installation and regenerates managed files (`--force`) |
@@ -20,7 +20,7 @@ The commands behave the same on every platform. They are shell functions for pws
 | `rollback [--run <id>]` | Restores the files changed by an installation run |
 | `uninstall [--purge] [--purge-volumes]` | Removes what Ignideck added. Secrets, state and backups are kept unless purged; the Docker volume is removed only with `--purge-volumes` |
 | `migrate --from-legacy [--dry-run] [--yes]` | Adopts the legacy Windows installation ([migration](migration.md)) |
-| `protect list | add <pattern> | remove <pattern>` | Machine-local protected-workspace patterns (case-insensitive, at least 3 characters). A workspace whose path or origin URL contains one is locked to native-only. `list` also shows the legacy module's names (read-only) |
+| `protect list \| add <pattern> \| remove <pattern>` | Machine-local protected-workspace patterns (case-insensitive, at least 3 characters). A workspace whose path or origin URL contains one is locked to native-only. `list` also shows the legacy module's names (read-only) |
 | `omniroute init\|start\|stop\|status\|health\|models\|dashboard\|admin <bootstrap\|profiles>` | Gateway management |
 | `graph-refresh [--path <repo>] [--force]` | Graphify refresh (exit 0 ok, 1 failed and previous graph kept, 2 busy) |
 | `version` | Versions |

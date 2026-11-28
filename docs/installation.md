@@ -30,7 +30,9 @@ The bootstrap scripts install Git and Node only when you pass `-InstallMissing` 
 5. **Sign in to Claude:** `claude auth login`. The official flow runs separately on each machine.
 6. **Open a new terminal**, then run `ignideck doctor`.
 7. **OmniRoute** (optional): start Docker, then run `ignideck omniroute init`. Follow the manual steps it prints (see below).
-8. **Delete the secrets file** once `ignideck secrets list` shows your keys.
+8. **Remove or securely retain the secrets file** outside the repository after checking the imported key names. This does not revoke provider keys or prove they authenticate.
+
+For a native-only installation without provider keys or Docker, pass `-Skip omniroute` (Windows) or `--skip omniroute` (POSIX / Node) and omit the secrets file. Keep the checkout in a stable directory because generated shell functions reference it.
 
 ## Useful options
 
@@ -61,7 +63,7 @@ In the order you will usually need them:
 - **OmniRoute catalogue setting:** in the dashboard, turn off *importFreeModelsOnly* for Gemini and Groq. OmniRoute reads list prices as paid and empties those catalogues. The routed key's allowlist is the real filter.
 - **Provider privacy, quotas and costs:** read [providers](providers.md). Use provider accounts without billing enabled, or with spending caps. Set OpenRouter's privacy settings (no training or logging providers) and Groq's ZDR before routing anything.
 - **Classifying a workspace for routed use:** `claude-auto-policy confirm-fallback|public-fallback --path <repo>`, for public or synthetic code only. See [handoff](handoff.md).
-- **Routed execution on Linux and macOS:** run `ignideck doctor --isolation-probe`, then opt in (see [known limitations](known-limitations.md)).
+- **Routed execution:** run `ignideck doctor --isolation-probe` before the first routed run and after each Claude Code upgrade; routing is refused without a passed, matching record. Platforms other than Windows x64 also require explicit owner opt-in. See [known limitations](known-limitations.md).
 
 ## Where things go
 

@@ -1,0 +1,87 @@
+name: Bug report
+description: Report a reproducible problem in Ignideck.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a defect. Use synthetic or public examples only. Do not paste API keys, raw transcripts, private paths, full logs, checkpoints, or confidential source code. Report vulnerabilities privately through the Security tab instead.
+  - type: input
+    id: version
+    attributes:
+      label: Ignideck version or commit
+      description: Run ignideck version or give the commit SHA.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system and architecture
+      options:
+        - Windows x64
+        - Windows ARM64
+        - Linux x64
+        - Linux ARM64
+        - macOS Intel
+        - macOS Apple Silicon
+        - Other / unknown
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Runtime and shell versions
+      description: Node.js, Claude Code, PowerShell/Bash/Zsh and Docker if relevant.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected component
+      options:
+        - Installer / migration / rollback
+        - CLI / shell integration
+        - Claude Code / model strategy
+        - Claude Auto / recovery
+        - OmniRoute / provider configuration
+        - Secret storage
+        - Plugins / Graphify / tools
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Use a minimal, sanitized example and exact non-sensitive commands.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include a short redacted error if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized diagnostic details (optional)
+      description: Relevant excerpts from ignideck doctor or tests only. Remove credentials and personal paths.
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and checked the known limitations.
+          required: true
+        - label: This is not a security vulnerability, and the report contains no credentials or confidential data.
+          required: true

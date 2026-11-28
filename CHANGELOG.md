@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0 (not yet released)
+## 0.1.0-alpha.1 (unreleased)
 
-First public version of Ignideck. See [known limitations](docs/known-limitations.md) for what has and hasn't been
+Planned first public prerelease of Ignideck. This is an early alpha, not a production-ready security boundary. See [known limitations](docs/known-limitations.md) for what has and hasn't been
 validated.
 
 ### Features
@@ -16,6 +16,7 @@ validated.
 - **Graph refresh:** Graphify refresh in Node.
 
 ### Security
+- Every routed execution requires a passed isolation probe bound to the OS, CPU architecture and installed Claude Code version, on Windows too. Only `win32-x64` is a validated platform; others also need owner opt-in.
 - Routed sessions map every native model alias to the routing profile, inherit no model, provider or custom-header variable, refuse `--model` and `--fallback-model`, deny the agent tools and disable deferred tool loading.
 - The isolation probe fails on any unlisted tool offered, forbidden call accepted, foreign model id or access outside the sanitized copy.
 - Protected-workspace names are machine-local and never shipped.
