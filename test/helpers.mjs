@@ -29,10 +29,22 @@ export function sandbox(name = "t") {
   // Mechanism tests run on every CI platform: the sandbox manifest marks the current platform as validated for
   // routed execution (the real manifest validates win32 only; see test "routed execution is disabled ...").
   const cfg = JSON.parse(fs.readFileSync(path.join(repo, "ignideck.config.json"), "utf8"));
-  cfg.claudeAuto.routed.validatedPlatforms = [process.platform];
+  cfg.claudeAuto.routed.validatedPlatforms = [`${process.platform}-${process.arch}`];
   env.IGNIDECK_CONFIG_FILE = path.join(root, "ignideck.config.test.json");
   fs.writeFileSync(env.IGNIDECK_CONFIG_FILE, JSON.stringify(cfg));
   return { root, home, env, data: env.IGNIDECK_HOME, claude: env.CLAUDE_CONFIG_DIR, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
+}
+
+// A passed isolation probe record matching this host and the Claude Code double; `probe` overrides fields, and
+// `local` adds other local-config keys. SIMULATED: no probe runs.
+export const FAKE_CLAUDE_VERSION = "2.1.332";
+export function seedProbe(sb, probe = {}, local = {}) {
+  const dir = path.join(sb.data, "config");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "local.json"), JSON.stringify({
+    schemaVersion: 1, ...local,
+    isolationProbe: { passed: true, platform: process.platform, arch: process.arch, claudeVersion: FAKE_CLAUDE_VERSION, at: "2026-01-01T00:00:00.000Z", ...probe },
+  }));
 }
 
 // Apply a sandbox to this process (for in-process module tests). Returns a restore function.

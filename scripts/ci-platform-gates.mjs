@@ -3,8 +3,8 @@
 // throwaway IGNIDECK_HOME. Asserts that Ignideck fails closed where it cannot verify its controls:
 //  1. Secret storage: the platform's native backend either completes a real set/get/delete round trip, or an
 //     installation that needs secrets refuses to proceed (never a plaintext fallback).
-//  2. Routed isolation: routed execution is allowed only on manifest-validated platforms (or after an owner opt-in
-//     backed by a passed probe), and is refused whenever Claude Code's isolation flags cannot be verified.
+//  2. Routed isolation: without a recorded isolation probe routed execution is refused on every platform, and it is
+//     refused whenever Claude Code's isolation flags cannot be verified.
 // Exit 1 if any gate is open when it should be closed.
 import fs from "node:fs";
 import os from "node:os";
@@ -48,8 +48,7 @@ try {
 
   // 2. Routed isolation
   const plat = routedPlatformCheck(cfg);
-  const validated = cfg.claudeAuto.routed.validatedPlatforms.includes(process.platform);
-  gate("routed.platform", plat.ok === validated, plat.ok ? `allowed (${plat.basis})` : "disabled (not a validated platform; no opt-in)");
+  gate("routed.platform", plat.ok === false, plat.ok ? `allowed without a probe (${plat.basis})` : "disabled (no recorded isolation probe)");
   const iso = claudeSupportsIsolation(cfg);
   const hasClaude = spawnSync(process.platform === "win32" ? "where" : "which", ["claude"], { encoding: "utf8" }).status === 0 || !!process.env.IGNIDECK_CLAUDE_BIN || !!process.env.IGNIDECK_CLAUDE_BIN;
   gate("routed.isolation-flags", hasClaude ? true : iso.ok === false, iso.ok ? "Claude Code exposes the isolation flags" : `refused: ${iso.reason}`);

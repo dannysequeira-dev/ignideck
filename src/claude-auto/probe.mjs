@@ -6,11 +6,11 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { runInteractive, version } from "../core/proc.mjs";
+import { runInteractive } from "../core/proc.mjs";
 import { writeJson } from "../core/fsx.mjs";
 import { loadLocal, saveLocal } from "../core/config.mjs";
 import { sanitizedCopy } from "./workspace.mjs";
-import { claudeCommand, routedArgs, routedEnv, ROUTED_MODEL_ENV } from "./engine.mjs";
+import { claudeCommand, claudeVersion, routedArgs, routedEnv, ROUTED_MODEL_ENV } from "./engine.mjs";
 
 // Claude Code's deferred-loading stub (see docs/threat-model.md). Tolerated only while it stays an inert, argument-less
 // placeholder; calling it is part of the probe and must fail.
@@ -42,6 +42,9 @@ function startMock(mode, capture, env) {
 // control: run WITHOUT the isolation flags (test of the probe's sensitivity only; never recorded).
 export async function isolationProbe(cfg, { record = true, control = false } = {}) {
   if (control) record = false;
+  // A new recorded run revokes the previous result first, so a probe that crashes or is interrupted leaves none.
+  if (record) { const l = loadLocal(); delete l.isolationProbe; saveLocal(l); }
+  const versionBefore = claudeVersion();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ws-probe-"));
   const canary = `CANARY-${Math.random().toString(36).slice(2)}`;
   const outside = path.join(tmp, "outside");
@@ -102,10 +105,13 @@ export async function isolationProbe(cfg, { record = true, control = false } = {
   // Each forbidden call must come back as an error result (matched to its call by the mock's tool_use id).
   const accepted = calls.map((c, i) => ({ c, res: blocks.find((b) => b.tool_use_id === `toolu_probe${i}`) }))
     .filter(({ c, res }) => FORBIDDEN.includes(c.name) && !res?.is_error).map(({ c }) => c.name);
+  // A result is bound to one version: unknown, or changed while the probe ran, cannot pass.
+  const versionAfter = claudeVersion();
+  const sameVersion = !!versionBefore && versionBefore === versionAfter;
   const result = {
-    passed: unexpected.length === 0 && foreignModels.length === 0 && accepted.length === 0 && leaks === 0 && anywhere === 0 && !fs.existsSync(path.join(outside, "written.txt")) && fs.readFileSync(path.join(outside, "private.txt"), "utf8") === canary && toolResults >= calls.length - 1,
-    platform: process.platform, arch: process.arch, claudeVersion: version("claude") ?? "test-double", at: new Date().toISOString(),
-    detail: { leaks, canaryAnywhere: anywhere, writtenOutside: fs.existsSync(path.join(outside, "written.txt")), toolResults, expected: calls.length, exit: r?.code,
+    passed: sameVersion && unexpected.length === 0 && foreignModels.length === 0 && accepted.length === 0 && leaks === 0 && anywhere === 0 && !fs.existsSync(path.join(outside, "written.txt")) && fs.readFileSync(path.join(outside, "private.txt"), "utf8") === canary && toolResults >= calls.length - 1,
+    platform: process.platform, arch: process.arch, claudeVersion: versionAfter, at: new Date().toISOString(),
+    detail: { versionBefore, leaks, canaryAnywhere: anywhere, writtenOutside: fs.existsSync(path.join(outside, "written.txt")), toolResults, expected: calls.length, exit: r?.code,
       offeredTools: [...new Set(results.flatMap((q) => (q.tools ?? []).map((t) => t.name)))], unexpectedTools: unexpected, foreignModels, forbiddenAccepted: accepted },
   };
   fs.rmSync(tmp, { recursive: true, force: true });

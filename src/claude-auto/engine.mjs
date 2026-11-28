@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
-import { runInteractive, run } from "../core/proc.mjs";
+import { runInteractive, run, version } from "../core/proc.mjs";
 import { envVar } from "../core/platform.mjs";
 import { writeJson, ensureDir, readJson } from "../core/fsx.mjs";
 import { redact } from "../core/redact.mjs";
@@ -50,16 +50,32 @@ export function splitArgs(list, valued = [], switches = []) {
 }
 export const isPrint = (list) => list.some((a) => a === "-p" || a === "--print");
 
-// Routed execution is enabled only on platforms the manifest marks as validated, or where the owner opted in after
-// the isolation probe passed on that platform. The Claude Code version is recorded but not compared: rerun the probe
-// after every upgrade (docs/known-limitations.md).
-export function routedPlatformCheck(cfg) {
-  if (cfg.claudeAuto.routed.validatedPlatforms.includes(process.platform)) return { ok: true, basis: "validated platform" };
+// The installed version of the Claude Code that a routed session would run; null when it cannot be determined.
+export function claudeVersion() {
+  try { return version("claude"); } catch { return null; }
+}
+
+// The gate of every routed execution, on every platform: a passed isolation probe recorded for this OS, CPU
+// architecture and installed Claude Code version. A platform that the manifest does not list as validated
+// (<os>-<arch>) also needs the owner's explicit opt-in. Native execution does not depend on this.
+// `host` exists for tests only.
+export function routedPlatformCheck(cfg, host = {}) {
+  const { platform = process.platform, arch = process.arch } = host;
+  const key = `${platform}-${arch}`;
   const local = loadLocal();
-  if (local.allowUnvalidatedRoutedPlatform && local.isolationProbe?.passed && local.isolationProbe.platform === process.platform) {
-    return { ok: true, basis: `owner opt-in after isolation probe ${local.isolationProbe.at}` };
-  }
-  return { ok: false, reason: `routed execution is disabled on ${process.platform}: its isolation has not been validated here. Run 'ignideck doctor --isolation-probe', then opt in (docs/known-limitations.md).` };
+  const probe = local.isolationProbe;
+  const refuse = (why) => ({ ok: false, reason: `routed execution is disabled on ${key}: ${why} (docs/known-limitations.md).` });
+  const rerun = "Run 'ignideck doctor --isolation-probe'";
+  if (!probe) return refuse(`no isolation probe is recorded. ${rerun}`);
+  if (probe.passed !== true) return refuse(`the last isolation probe did not pass. ${rerun}`);
+  if (probe.platform !== platform || probe.arch !== arch) return refuse(`the isolation probe was recorded on ${probe.platform}-${probe.arch}. ${rerun}`);
+  const installed = "claudeVersion" in host ? host.claudeVersion : claudeVersion();
+  if (!installed) return refuse("the installed Claude Code version cannot be determined");
+  if (probe.claudeVersion !== installed) return refuse(`the isolation probe covers Claude Code ${probe.claudeVersion}, but ${installed} is installed. ${rerun}`);
+  const basis = `isolation probe ${probe.at}, Claude Code ${installed}`;
+  if (cfg.claudeAuto.routed.validatedPlatforms.includes(key)) return { ok: true, basis: `validated platform; ${basis}` };
+  if (local.allowUnvalidatedRoutedPlatform === true) return { ok: true, basis: `owner opt-in; ${basis}` };
+  return refuse("this platform is not validated; routing needs the owner opt-in allowUnvalidatedRoutedPlatform=true in the local config");
 }
 
 let flagCache;
@@ -137,6 +153,12 @@ export async function invoke(id, mode, cwd, childEnv, args) {
 
 export async function startRouted(ctx, id, combo, claudeArgs, apply) {
   const { cfg } = ctx;
+  // Checked again at the single launch point: an authorization prompt may have waited across a Claude Code upgrade.
+  const gate = routedPlatformCheck(cfg);
+  if (!gate.ok) {
+    S.update(id, (c) => { c.recovery.status = "blocked-platform"; c.recovery.note = gate.reason; });
+    throw new Error(`routed execution refused: ${gate.reason}`);
+  }
   const c = S.readCheckpoint(id);
   const dir = S.runDir(id);
   const wsDir = path.join(wsRoot(), id);

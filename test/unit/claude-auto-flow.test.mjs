@@ -4,10 +4,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { sandbox, ws, wsAsync, git, syntheticRepo, lastRun, readJson, repo } from "../helpers.mjs";
+import { sandbox, ws, wsAsync, git, syntheticRepo, lastRun, readJson, repo, seedProbe } from "../helpers.mjs";
 import { startMockOmniroute } from "../mocks/mock-omniroute.mjs";
 
 function seedGatewaySecrets(sb) {
+  seedProbe(sb);
   fs.mkdirSync(path.join(sb.data, "secrets"), { recursive: true });
   fs.writeFileSync(path.join(sb.data, "secrets", "TEST-ONLY-plain.json"), JSON.stringify({ "omniroute.inference": "test-inference-token", "omniroute.read": "test-read-token" }));
   fs.writeFileSync(path.join(sb.data, "secrets", "index.json"), JSON.stringify({ names: ["omniroute.inference", "omniroute.read"] }));

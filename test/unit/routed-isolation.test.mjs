@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { sandbox, ws, wsAsync, syntheticRepo } from "../helpers.mjs";
+import { sandbox, ws, wsAsync, syntheticRepo, seedProbe } from "../helpers.mjs";
 import { startMockOmniroute } from "../mocks/mock-omniroute.mjs";
 import { loadConfig } from "../../src/core/config.mjs";
 import { routedEnv, ROUTED_MODEL_ENV } from "../../src/claude-auto/engine.mjs";
@@ -32,6 +32,7 @@ test("routedEnv maps every alias to the profile and strips every inherited model
 
 test("all seven combos: routed sessions carry only the combo, an isolated config dir and no agent tool", async () => {
   const sb = sandbox("seven");
+  seedProbe(sb);
   const secrets = path.join(sb.data, "secrets");
   fs.mkdirSync(secrets, { recursive: true });
   fs.writeFileSync(path.join(secrets, "TEST-ONLY-plain.json"), JSON.stringify({ "omniroute.inference": "test-inference-token", "omniroute.read": "test-read-token" }));

@@ -107,7 +107,7 @@ export async function main(argv) {
         const { isolationProbe } = await import("../src/claude-auto/probe.mjs");
         const r = await isolationProbe(ctx.cfg);
         log[r.passed ? "ok" : "error"](`isolation probe ${r.passed ? "PASSED" : "FAILED"} on ${r.platform}/${r.arch} (Claude Code ${r.claudeVersion}): ${JSON.stringify(r.detail)}`);
-        if (r.passed && !ctx.cfg.claudeAuto.routed.validatedPlatforms.includes(process.platform)) log.info("Routed execution stays disabled until you opt in: set allowUnvalidatedRoutedPlatform=true in the local config (docs/known-limitations.md).");
+        if (r.passed && !ctx.cfg.claudeAuto.routed.validatedPlatforms.includes(`${r.platform}-${r.arch}`)) log.info("Routed execution stays disabled until you opt in: set allowUnvalidatedRoutedPlatform=true in the local config (docs/known-limitations.md).");
         return r.passed ? 0 : 1;
       }
       const checks = await E.doctorChecks(ctx);

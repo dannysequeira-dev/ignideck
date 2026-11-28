@@ -22,7 +22,7 @@ Start with `ignideck doctor` (or `--json`) and the latest report in `<data>/logs
 | `AVAILABILITY_UNVERIFIED` | The catalogue couldn't be read. Combos were applied unchanged. Check the provider connections in the dashboard. |
 | Provider import says `DASHBOARD_STEP` | Connect the provider in the dashboard: `ignideck secrets copy <KEY>`. |
 | 429 from routed sessions | The free quota is exhausted (OpenRouter allows 50 requests a day; Gemini has small per-model limits). Expect fallbacks, or wait. |
-| `routed execution is disabled on linux/darwin` | Expected. Run `ignideck doctor --isolation-probe`, then opt in ([known limitations](known-limitations.md)). |
+| `routed execution is disabled on <os>-<arch>: …` | The message gives the reason. For a missing, failed or mismatched probe (for example after a Claude Code upgrade), run `ignideck doctor --isolation-probe`. Platforms other than Windows x64 also need the owner opt-in ([known limitations](known-limitations.md)). Native execution is unaffected. |
 | `routed isolation unavailable: installed Claude Code lacks --restricted` | This Claude Code version lacks the flags routed isolation needs. Update Claude Code with its official installer. |
 | Lost `STORAGE_ENCRYPTION_KEY` | The stored provider credentials can't be decrypted. Run `omni-stop`, remove the `omniroute_data` volume, delete the `omniroute.*` secrets, then run `ignideck omniroute init` and reconnect the providers. |
 | Graph refresh: `Another graph refresh is running` (exit 2) | Wait, or delete `graphify-out/.locks` if no refresh is running. |

@@ -6,7 +6,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 
 const argv = process.argv.slice(2);
-if (argv.includes("--version")) { console.log("2.1.332 (Claude Code)"); process.exit(0); }
+if (argv.includes("--version")) { console.log(`${process.env.FAKE_CLAUDE_VERSION || "2.1.332"} (Claude Code)`); process.exit(0); }
 if (argv.includes("--help")) {
   console.log(process.env.FAKE_CLAUDE_NO_ISOLATION ? "--settings <file>" : "--restricted --strict-mcp-config --disable-slash-commands --tools <tools...> --settings <file-or-json> --plugin-dir <path>");
   process.exit(0);
