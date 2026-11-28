@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { sandbox, useSandbox, ws, wsAsync, syntheticRepo, lastRun, readJson, repo, seedProbe, FAKE_CLAUDE_VERSION } from "../helpers.mjs";
+import { sandbox, useSandbox, ws, wsAsync, syntheticRepo, runOf, checkpoint, readJson, repo, seedProbe, FAKE_CLAUDE_VERSION } from "../helpers.mjs";
 import { startMockOmniroute } from "../mocks/mock-omniroute.mjs";
 import { routedPlatformCheck, startRouted } from "../../src/claude-auto/engine.mjs";
 import * as S from "../../src/claude-auto/state.mjs";
@@ -84,7 +84,7 @@ for (const c of CASES) {
 
       fs.rmSync(cap, { force: true });
       const auto = await wsAsync(["run", "claude-auto", "-p", "x"], sb, { cwd: r, env: { ...env, FAKE_CLAUDE_NATIVE: "subscription" } });
-      const cp = lastRun(sb);
+      const cp = runOf(sb, auto.out);
       if (c.ok) assert.deepEqual(launched(), ["NATIVE", "ROUTED"], auto.out);
       else {
         assert.deepEqual(launched(), ["NATIVE"], auto.out);
@@ -93,12 +93,12 @@ for (const c of CASES) {
         // A later resume is gated as well.
         await wsAsync(["run", "claude-auto-resume", cp.runId, "--yes"], sb, { cwd: r, env });
         assert.deepEqual(launched(), ["NATIVE"]);
-        assert.equal(lastRun(sb).recovery.status, "blocked-platform");
+        assert.equal(checkpoint(sb, cp.runId).recovery.status, "blocked-platform");
       }
 
       const native = ws(["run", "claude-auto", "-p", "hi"], sb, { cwd: r, env: { ...env, FAKE_CLAUDE_NATIVE: "ok" } });
       assert.equal(native.code, 0, native.out);
-      assert.equal(lastRun(sb).status, "native-ended");
+      assert.equal(runOf(sb, native.out).status, "native-ended");
     } finally { await m.close(); sb.cleanup(); }
   });
 }

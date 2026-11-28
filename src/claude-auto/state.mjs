@@ -10,6 +10,7 @@ import { redact } from "../core/redact.mjs";
 export const MUTATING = /^(Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|mcp__.*)$/;
 export const now = () => new Date().toISOString();
 export const ticks = (t) => (t ? Date.parse(t) : 0);
+export const RUN_ID = /^\d{8}-\d{6}-[0-9a-f]{6}$/;
 
 export const stateRoot = () => paths.claudeAuto;
 export const runsDir = () => path.join(stateRoot(), "runs");
@@ -49,14 +50,21 @@ export function newRun({ workspace, task, origin, policy, git }) {
   const id = `${stamp}-${crypto.randomBytes(3).toString("hex")}`;
   const d = ensureDir(runDir(id));
   ensureDir(path.join(d, "events"));
-  const c = {
-    schema: 1, runId: id, created: now(), updated: now(), origin, workspace, platform: process.platform,
-    policy: policy.policy, policySource: policy.source, mode: "native", status: "created", simulated: false,
-    task: redact(task ?? "", 500), milestones: [], sessions: [], pending: {}, confirmedIds: [], lastConfirmed: null,
-    uncertain: [], failures: [], lastFailure: null, toolCount: 0, lastEvent: "", git,
-    activeChild: null, recovery: { status: "none", autoHandoffs: 0 },
-  };
-  writeJson(path.join(d, "checkpoint.json"), c);
+  // The creation time and sequence number are assigned and published under one lock, so concurrent processes get a
+  // single creation order, also within the same millisecond.
+  lock("run-create", () => {
+    const counter = path.join(stateRoot(), "run-seq.json");
+    const seq = (readJson(counter, null)?.seq ?? 0) + 1;
+    writeJson(counter, { seq });
+    const created = now();
+    writeJson(path.join(d, "checkpoint.json"), {
+      schema: 1, runId: id, seq, created, updated: created, origin, workspace, platform: process.platform,
+      policy: policy.policy, policySource: policy.source, mode: "native", status: "created", simulated: false,
+      task: redact(task ?? "", 500), milestones: [], sessions: [], pending: {}, confirmedIds: [], lastConfirmed: null,
+      uncertain: [], failures: [], lastFailure: null, toolCount: 0, lastEvent: "", git,
+      activeChild: null, recovery: { status: "none", autoHandoffs: 0 },
+    });
+  });
   return id;
 }
 
@@ -148,7 +156,14 @@ export function childAlive(c) {
   try { process.kill(a.wrapperPid, 0); return true; } catch (e) { return e.code === "EPERM"; }
 }
 
+// Newest first. Run ids only have second resolution plus a random suffix, so they never decide which run is newer:
+// the creation time does, then the sequence number. Checkpoints written before `seq` existed count as 0; the id is
+// only a last resort that keeps the order stable.
+export function newestFirst(a, b) {
+  return (ticks(b.created) || 0) - (ticks(a.created) || 0) || (b.seq ?? 0) - (a.seq ?? 0) || String(b.runId).localeCompare(String(a.runId));
+}
+
 export function listRuns() {
   init();
-  return fs.readdirSync(runsDir()).filter((d) => readCheckpoint(d)).sort().reverse();
+  return fs.readdirSync(runsDir()).map((d) => { const c = readCheckpoint(d); return c && { ...c, runId: d }; }).filter(Boolean).sort(newestFirst).map((c) => c.runId);
 }

@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { newestFirst } from "../src/claude-auto/state.mjs";
 
 export const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const cli = path.join(repo, "bin", "ignideck.mjs");
@@ -92,8 +93,17 @@ export function syntheticRepo(sb, name = "public lib ñ") {
 }
 
 export const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
+const runsOf = (sb) => path.join(sb.data, "state", "claude-auto", "runs");
+export const checkpoint = (sb, id) => readJson(path.join(runsOf(sb), id, "checkpoint.json"));
+
+// The run a CLI invocation created, named explicitly by its own output.
+export function runOf(sb, out) {
+  const id = /\[claude-auto\] run (\d{8}-\d{6}-[0-9a-f]{6}) \|/.exec(out)?.[1];
+  if (!id) throw new Error(`no run id in the output:\n${out}`);
+  return checkpoint(sb, id);
+}
+
+// The newest run by creation order, for invocations that do not report an id.
 export function lastRun(sb) {
-  const runs = path.join(sb.data, "state", "claude-auto", "runs");
-  const id = fs.readdirSync(runs).sort().at(-1);
-  return readJson(path.join(runs, id, "checkpoint.json"));
+  return fs.readdirSync(runsOf(sb)).map((id) => checkpoint(sb, id)).sort(newestFirst)[0];
 }

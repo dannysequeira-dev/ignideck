@@ -84,7 +84,8 @@ export async function claudeAutoNative(ctx, argv) {
   const o = E.splitArgs(argv, [], ["--apply", "--fresh", "--discard-routed", "--yes"]);
   const first = o.rest[0];
   let id;
-  if (first && !first.startsWith("-") && S.readCheckpoint(first)) { o.rest.shift(); id = first; } else id = findRun();
+  // An argument shaped like a run id names that run: a mistyped id must fail, never fall back to the latest run.
+  if (first && (S.RUN_ID.test(first) || (!first.startsWith("-") && S.readCheckpoint(first)))) { o.rest.shift(); id = findRun(first); } else id = findRun();
   let c = S.sync(id);
   if (S.childAlive(c)) { E.say("a child session is still running for this run; stop it first (no tool may be executing).", E.RED); return; }
   S.settlePending(id);

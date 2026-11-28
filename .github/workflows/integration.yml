@@ -16,14 +16,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      IGNIDECK_HOME: ${{ runner.temp }}/ws-data
-      CLAUDE_CONFIG_DIR: ${{ runner.temp }}/ws-claude
       IGNIDECK_SECRET_BACKEND: vault
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 22, package-manager-cache: false }
+      # The runner context does not exist in job-level env, so these paths are exported from a step.
+      - name: Throwaway data directories
+        run: |
+          echo "IGNIDECK_HOME=$RUNNER_TEMP/ws-data" >> "$GITHUB_ENV"
+          echo "CLAUDE_CONFIG_DIR=$RUNNER_TEMP/ws-claude" >> "$GITHUB_ENV"
       - name: Secrets file outside the repository (masked)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
