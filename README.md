@@ -16,7 +16,7 @@
   <a href="#quick-start">Quick start</a> · <a href="#daily-workflow">Workflow</a> · <a href="#commands">Commands</a> · <a href="#platform-status">Platforms</a> · <a href="#security-and-privacy">Security</a> · <a href="#documentation">Docs</a>
 </p>
 
-> **Early alpha — not a production security boundary.** Windows 11 x64 is the locally validated baseline. Linux and macOS installers exist, but full platform validation is pending. Routed execution is experimental and must only be used for explicitly approved public or synthetic code. Read the [known limitations](docs/known-limitations.md), [provider policies](docs/providers.md) and [security policy](SECURITY.md) before using it.
+> **Early alpha — not a production security boundary.** Windows 11 x64 is the locally validated baseline. CI passes on Windows, Linux and macOS (x64 and ARM64), including Debian and Arch containers; full installation, desktop and routed validation remain limited to the evidence below. Routed execution is experimental and must only be used for explicitly approved public or synthetic code. Read the [known limitations](docs/known-limitations.md), [provider policies](docs/providers.md) and [security policy](SECURITY.md) before using it.
 
 ## Why Ignideck?
 
@@ -281,15 +281,16 @@ For every supported flag and recovery command, see the [command reference](docs/
 
 ## Platform status
 
-| Platform | Evidence at the alpha baseline |
+| Platform | Alpha validation evidence |
 | --- | --- |
-| Windows 11 x64 / PowerShell 7 | Locally validated: unit suite, real DPAPI, real Docker checks, clean installation in a process-level sandbox, real Claude Code isolation probe using a mock model. Not a clean VM test |
-| Linux x64 / Debian and Arch | Earlier builds tested in Debian and Arch containers. This release-preparation snapshot also passed 87 unit tests in a Linux x64 container (3 Windows-specific skips; Node 22.16.0). Full desktop, Secret Service, and routed validation remain pending |
-| Windows ARM64 | Not validated. Routed execution is refused without a matching local probe and explicit owner opt-in |
-| Linux ARM64 | Not validated |
-| macOS Intel / Apple Silicon | Not validated; Keychain and real desktop integrations remain pending |
+| Windows 11 x64 / PowerShell 7 | CI passed; locally validated with real DPAPI, Docker, an isolated installation sandbox and a real Claude Code isolation probe using a mock model. Not a clean VM test. |
+| Windows ARM64 | CI passed, including DPAPI and platform gates; full installation and routed isolation are not validated. |
+| Linux x64 / ARM64 | Ubuntu CI passed (Node 20, 22 and 24 on x64; Node 22 on ARM64). Full desktop installation, Secret Service and routed isolation are not validated. |
+| Debian / Arch Linux | Linux x64 container CI passed; containers do not establish desktop or keyring support. |
+| macOS Intel / Apple Silicon | CI passed on both architectures; full installation, desktop integration, Keychain and routed isolation are not validated. |
 
-The CI workflow is defined for all these platforms but had not run at the sanitized baseline. A green mocked CI job does not by itself establish real provider compatibility or desktop support. See [known limitations](docs/known-limitations.md) for the evidence breakdown and current release gates.
+The stabilization candidate `a84066f` passed all 12 jobs on both [push](https://github.com/dannysequeira-dev/ignideck/actions/runs/46115048333) and [pull request](https://github.com/dannysequeira-dev/ignideck/actions/runs/46115051526) (24/24 job executions). Most unit and end-to-end tests use test doubles. CI also exercises selected real OS facilities, bootstrap dry runs, shell syntax and Linux Docker gateway isolation without credentials. No real provider inference is covered by standard CI. Only Windows x64 is the validated routed platform, and every routed run still requires a matching local probe. Other platforms require explicit owner opt-in in addition to the probe. See [known limitations](docs/known-limitations.md) for the evidence and remaining gaps.
+
 
 ## Security and privacy
 
@@ -322,7 +323,7 @@ npm run scan
 npm run scan:history
 ```
 
-The standard suite uses synthetic repositories and test doubles. Real Docker, Claude Code isolation, clean-install and provider checks are opt-in; read [Contributing](CONTRIBUTING.md) before running them. Do not include real API keys in public CI or ordinary test fixtures. No npm publication is enabled (`private: true` is intentional).
+The standard suite uses synthetic repositories and test doubles. The CI includes a real Linux Docker isolation job. Additional real Claude Code isolation, clean-install and provider checks are opt-in; read [Contributing](CONTRIBUTING.md) before running them. Do not include real API keys in public CI or ordinary test fixtures. No npm publication is enabled (`private: true` is intentional).
 
 ## Community and license
 

@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0-alpha.1 (unreleased)
+## 0.1.0-alpha.1
 
-Planned first public prerelease of Ignideck. This is an early alpha, not a production-ready security boundary. See [known limitations](docs/known-limitations.md) for what has and hasn't been
+Initial public prerelease of Ignideck (publication date is recorded by the GitHub release). This is an early alpha, not a production-ready security boundary. See [known limitations](docs/known-limitations.md) for what has and hasn't been
 validated.
 
 ### Features
@@ -24,7 +24,16 @@ validated.
 - The secret scan covers the tree, history, commit messages and identities, and PNG metadata.
 
 ### Reliability
+- Checkpoints are selected by creation time and sequence rather than lexicographical run ID; an unknown explicit run ID is rejected instead of selecting a different run.
+- Shell syntax validation uses stdin for Windows and POSIX portability; missing required interpreters fail CI rather than being counted as validated.
+- A Windows lock-acquisition cleanup race no longer crashes the waiting process.
+- Hosted runner account names no longer cause scanner self-matches; personal path detection is retained and tightened.
+- The real-provider integration workflow initializes runner-specific paths in a step and remains manual-only and bounded.
 - Claude Auto acknowledges hook journal events one by one: an event published late or out of order is no longer skipped and deleted. Damaged or unpublished records are kept and block automatic continuation ([journal](docs/architecture.md#hook-journal)).
+
+### Validation
+- Stabilization candidate `a84066f`: [push](https://github.com/dannysequeira-dev/ignideck/actions/runs/46115048333) and [pull request](https://github.com/dannysequeira-dev/ignideck/actions/runs/46115051526) CI passed 12/12 jobs each, including Windows, Linux and macOS on x64/ARM64, Debian/Arch containers, static security and real Linux Docker isolation. Real provider inference is not covered.
+- Local Windows x64 report: 134 passed, 0 failed, 2 Zsh skips; journal suites passed 40/40 repeats, and run-order/lock suites passed 10/10 repeats.
 
 ### Compatibility
 - Installations made by pre-release builds named `claude-workstation` keep working ([migration](docs/migration.md#from-claude-workstation-to-ignideck)).
